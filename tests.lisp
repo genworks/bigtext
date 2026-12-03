@@ -118,8 +118,12 @@
                 (search "id=\"bt-sheet-saved\"" body)
                 (search "id=\"bt-sheet-settings\"" body)
                 (search "id=\"bt-sheet-qr\"" body)))
-    (check "display mode has Screen stays on toast"
-           (search "Screen stays on. Tap anywhere to hide." body))
+    (check "display mode claims Screen stays on only from the wake lock's grant"
+           (and (search "Tap anywhere to hide.</div>" body)
+                (not (search "Screen stays on. Tap anywhere to hide.</div>" body))
+                (search "Screen stays on. Tap anywhere to hide." js)
+                (search "cannot keep the screen on" js)
+                (search "was refused" js)))
     (check "zero ad banners or paywall upsells"
            (and (not (search "Remove ads" body :test #'char-equal))
                 (not (search "BigText Premium" body :test #'char-equal))

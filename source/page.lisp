@@ -598,6 +598,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
      (ps:var disp-raf nil)
      (ps:var disp-toast-tmr nil)
      (ps:var wake-lock nil)
+     (ps:var disp-gen 0)
      (ps:var undo-text nil)
      (ps:var toast-tmr nil)
      (ps:var speaking? nil)
@@ -975,20 +976,44 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
              (ps:chain el-input (focus))))))
 
      ;; -------- Screen Wake Lock & Fullscreen --------
-     (defun acquire-wake-lock ()
-       (ps:try
-        (when (and (ps:@ navigator wake-lock) (ps:@ navigator wake-lock request))
-          (ps:chain navigator wake-lock (request "screen")
-                    (then (lambda (wl) (setf wake-lock wl)))
-                    (catch (lambda () nil))))
-        (:catch (e) nil)))
+     ;; The display says "Screen stays on" only once the lock is held, and says
+     ;; so when the browser has no Wake Lock or refuses it.  disp-gen counts
+     ;; each entry to and exit from the display: a lock granted after the
+     ;; display it was asked for has closed is released at once.
+     (defun wake-lock-unheld (why announce?)
+       (when (and announce? disp-open)
+         (show-display-toast (+ why " The screen may turn off. Tap anywhere to hide.") 4200)))
+
+     (defun drop-lock (wl)
+       (ps:try (ps:chain wl (release) (catch (lambda () nil))) (:catch (e) nil)))
+
+     (defun acquire-wake-lock (announce?)
+       (let ((gen disp-gen))
+         (if (not (and (ps:@ navigator wake-lock) (ps:@ navigator wake-lock request)))
+             (wake-lock-unheld "This browser cannot keep the screen on." announce?)
+             (ps:try
+              (ps:chain navigator wake-lock (request "screen")
+                        (then (lambda (wl)
+                                (if (or (not disp-open) (not (eql gen disp-gen)))
+                                    (drop-lock wl)
+                                    (progn
+                                      (when (and wake-lock (not (eql wake-lock wl)))
+                                        (drop-lock wake-lock))
+                                      (setf wake-lock wl)
+                                      (ps:chain wl (add-event-listener "release"
+                                                     (lambda () (when (eql wake-lock wl) (setf wake-lock nil)))))
+                                      (when announce?
+                                        (show-display-toast "Screen stays on. Tap anywhere to hide." 3000))))))
+                        (catch (lambda ()
+                                 (when (eql gen disp-gen)
+                                   (wake-lock-unheld "Keeping the screen on was refused." announce?)))))
+              (:catch (e)
+                (wake-lock-unheld "Keeping the screen on was refused." announce?))))))
 
      (defun release-wake-lock ()
-       (ps:try
-        (when wake-lock
-          (ps:chain wake-lock (release))
-          (setf wake-lock nil))
-        (:catch (e) nil)))
+       (when wake-lock
+         (drop-lock wake-lock)
+         (setf wake-lock nil)))
 
      ;; -------- Display Mode & Marquee Animation --------
      (defun stop-marquee ()
@@ -1074,20 +1099,22 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
        (ps:chain el-input (blur))
        (record-recent (ps:@ el-input value))
        (setf disp-open t)
+       (incf disp-gen)
        (ps:chain el-display class-list (add "bt-open"))
        (ps:chain el-display class-list (remove "bt-controls-hidden"))
        (sync-flip-ui)
        (set-display-mode "fit")
-       (acquire-wake-lock)
+       (show-display-toast "Tap anywhere to hide." 3000)
+       (acquire-wake-lock t)
        (ps:try
         (when (and (ps:@ document document-element request-fullscreen)
                    (not (ps:@ document fullscreen-element)))
           (ps:chain document document-element (request-fullscreen) (catch (lambda () nil))))
-        (:catch (e) nil))
-       (show-display-toast "Screen stays on. Tap anywhere to hide." 3000))
+        (:catch (e) nil)))
 
      (defun exit-display ()
        (setf disp-open nil)
+       (incf disp-gen)
        (stop-marquee)
        (release-wake-lock)
        (ps:chain el-display class-list (remove "bt-open"))
@@ -1298,7 +1325,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
      (ps:chain document (add-event-listener "visibilitychange"
        (lambda ()
          (when (and disp-open (eql (ps:@ document visibility-state) "visible"))
-           (acquire-wake-lock)))))
+           (acquire-wake-lock nil)))))
 
      ;; Resize & visualViewport listeners
      (ps:chain window (add-event-listener "resize" sync-viewport))
@@ -1385,7 +1412,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       ;; Fullscreen Signboard Display Mode
       (:div :id "bt-display" :data-mode "fit" :role "dialog" :aria-label "Signboard display"
         (:div :class "bt-overlay" :aria-hidden "true")
-        (:div :id "bt-display-toast" "Screen stays on. Tap anywhere to hide.")
+        (:div :id "bt-display-toast" "Tap anywhere to hide.")
         (:div :id "bt-display-stage"
           (:div :id "bt-display-text")
           (:div :id "bt-marquee-wrap"
