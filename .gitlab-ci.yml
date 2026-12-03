@@ -6,11 +6,31 @@
 # License, or (at your option) any later version.  Distributed WITHOUT
 # ANY WARRANTY; see <https://www.gnu.org/licenses/agpl-3.0.html>.
 
-# Draft GitLab CI for genworks/bigtext (paused until deployment tokens are configured).
+# GitLab CI for genworks/bigtext.
+#
+# Two stages:
+#
+#   cold-load  THE GATE.  Load the system on a COLD Gendl image
+#              (genworks/gendl:devo-ccl, the image the Prompt Lab's VMs are
+#              built from), with the Prompt Lab under it; any warning or
+#              error fails.  Fetch /bigtext from the image's own server.
+#              Build the deployable single file (build/handover.lisp) and
+#              put it through the lab's admission checks (admit.lisp).  Then
+#              run the tests (tests.lisp): any that fails, or none run, fails
+#              the job.  All of it is ci/cold-load.lisp.
+#   deploy     The single file, built again at this commit, sent with
+#              pl-deploy: main as `bigtext` (a release), devo as
+#              `bigtext-devo`, a feature branch as `bigtext-<branch>` on
+#              request.  It waits for cold-load and for nothing else.
+#
+# Runner: the amd64 DOCKER executor (tag "amd64-docker"); every job runs
+# inside its image as the image's own user.
 
 workflow:
   rules:
-    - when: never
+    - if: $CI_COMMIT_TAG
+      when: never
+    - if: $CI_COMMIT_BRANCH
 
 stages:
   - cold-load
@@ -18,15 +38,19 @@ stages:
 
 variables:
   GIT_DEPTH: "1"
-  DEMOS_ARCHIVE: "https://github.com/genworks/demos/archive/refs/heads/devo.tar.gz"
-  MONOCLE_ARCHIVE: "https://gitlab.common-lisp.net/clo/monocle/-/archive/master/monocle-master.tar.gz"
+  DEMOS_REF: "3b4d5acfbb14ecf12de2dbcdead43627553c393a"
+  MONOCLE_REF: "1723fd9377d9ac7a6f15498b4e925a4b413f1f96"
 
 .fetch-lab: &fetch-lab
   - rm -rf /tmp/bigtext && cp -r "$CI_PROJECT_DIR" /tmp/bigtext
   - rm -rf /tmp/demos && mkdir /tmp/demos
-  - curl -fsSL "$DEMOS_ARCHIVE" | tar xz --strip-components=1 -C /tmp/demos
+  - >-
+    curl -fsSL "https://github.com/genworks/demos/archive/$DEMOS_REF.tar.gz"
+    | tar xz --strip-components=1 -C /tmp/demos
   - rm -rf /tmp/monocle && mkdir /tmp/monocle
-  - curl -fsSL "$MONOCLE_ARCHIVE" | tar xz --strip-components=1 -C /tmp/monocle
+  - >-
+    curl -fsSL "https://gitlab.common-lisp.net/clo/monocle/-/archive/$MONOCLE_REF/monocle-$MONOCLE_REF.tar.gz"
+    | tar xz --strip-components=1 -C /tmp/monocle
 
 cold-load:
   stage: cold-load
@@ -46,33 +70,60 @@ cold-load:
   tags:
     - amd64-docker
   needs: ["cold-load"]
+  variables:
+    GIT_DEPTH: "1"
+    PL_DEPLOY_CONF: /tmp/pl/cli.conf
+    PL_BLURB: "Ad-free full-screen giant text signboard for phones and browsers, with 23 themes, Wake Lock, and on-device privacy, built in Common Lisp on Gendl."
   script:
     - *fetch-lab
+    - cd /opt/gendl
     - >-
-      /opt/gendl/gdl/program/gdl-ccl -n -b
-      --load /tmp/bigtext/build/handover.lisp
-      --eval "(bigtext-build:write-handover \"/tmp/bigtext.lisp\" :root \"/tmp/bigtext/\" :commit \"$CI_COMMIT_SHORT_SHA\")"
-      --eval "(quit)"
-    - cp "$PL_DEPLOY_TOKEN" /tmp/pl-token && chmod 600 /tmp/pl-token
+      ./gdl/program/gdl-ccl -n -b --load /tmp/bigtext/build/handover.lisp
+      --eval "(bigtext-build:write-handover \"/tmp/bigtext.lisp\" :commit \"$CI_COMMIT_SHA\")"
+      --eval "(uiop:quit 0)"
+    - test -s /tmp/bigtext.lisp
     - >-
-      /tmp/demos/prompt-lab/cli/pl-deploy
-      --front "$PL_FRONT" --token-file /tmp/pl-token --open
-      "$DEPLOY_NAME" /tmp/bigtext.lisp
+      cp /tmp/bigtext.lisp "$CI_PROJECT_DIR/bigtext.lisp"
+      || echo "no artifact kept (the project directory is not this user's to write)"
+    - rm -rf /tmp/pl && mkdir -m 700 /tmp/pl
+    - install -m 600 "$PL_DEPLOY_TOKEN" /tmp/pl/deploy.token
+    - >-
+      printf 'front = %s\ntoken-file = /tmp/pl/deploy.token\nwait = 180\n' "$PL_FRONT" > /tmp/pl/cli.conf
+    - >-
+      PL_TITLE=BigText;
+      [ "$CI_ENVIRONMENT_NAME" = bigtext ] || PL_TITLE="BigText (${CI_ENVIRONMENT_NAME#bigtext-})"
+    - >-
+      bash /tmp/demos/prompt-lab/cli/pl-deploy /tmp/bigtext.lisp --name "$CI_ENVIRONMENT_NAME" --open
+      --title "$PL_TITLE" --blurb "$PL_BLURB"
+  artifacts:
+    paths:
+      - bigtext.lisp
+    expire_in: 30 days
 
 deploy-main:
   <<: *deploy
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
   environment:
     name: bigtext
-  variables:
-    DEPLOY_NAME: bigtext
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
+    url: https://bigtext.gen.works
+  resource_group: bigtext
 
 deploy-devo:
   <<: *deploy
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "devo"'
   environment:
     name: bigtext-devo
-  variables:
-    DEPLOY_NAME: bigtext-devo
+    url: https://bigtext-devo.gen.works
+  resource_group: bigtext-devo
+
+deploy-feature:
+  <<: *deploy
   rules:
-    - if: $CI_COMMIT_BRANCH == "devo"
+    - if: '$CI_COMMIT_BRANCH =~ /^feature\//'
+      when: manual
+  environment:
+    name: bigtext-$CI_COMMIT_REF_SLUG
+    auto_stop_in: 7 days
+  resource_group: bigtext-$CI_COMMIT_REF_SLUG
