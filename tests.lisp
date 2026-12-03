@@ -56,7 +56,7 @@
   (let ((cats (val "*BT-THEME-CATEGORIES*"))
         (themes (val "*BT-THEMES*")))
     (check "6 theme categories defined" (= 6 (length cats)))
-    (check "at least 20 themes defined (23 expected)" (= 23 (length themes)))
+    (check "23 themes defined" (= 23 (length themes)))
     (check "theme ids are unique"
            (= (length themes)
               (length (remove-duplicates (mapcar (lambda (th) (getf th :id)) themes) :test #'string=))))
@@ -208,7 +208,8 @@
     (test-svg-and-page-markup)
     (test-http-smoke)
     (test-handover-admission)
-    (let ((ok (zerop *fail-count*)))
-      (when *failures*
-        (format t "~&BigText test failures:~{~%  ~a~}~%" (nreverse *failures*)))
-      (list :ok ok :passed *pass-count* :failed *fail-count* :failures (nreverse *failures*)))))
+    (let ((ok (zerop *fail-count*))
+          (failures (reverse *failures*)))
+      (when failures
+        (format t "~&BigText test failures:~{~%  ~a~}~%" failures))
+      (list :ok ok :passed *pass-count* :failed *fail-count* :failures failures))))
