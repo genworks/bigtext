@@ -242,7 +242,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
      (defun bt-ls-get (k fallback)
        (ps:try
         (let ((v (ps:chain local-storage (get-item k))))
-          (if (or (ps:=== v nil) (ps:=== v ps:undefined)) fallback v))
+          (if (or (eql v nil) (eql v ps:undefined)) fallback v))
         (:catch (e) fallback)))
 
      (defun bt-ls-set (k v)
@@ -303,7 +303,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
      (defun qr-utf8-bytes (str)
        (let ((out (array)))
          (ps:try
-          (if (not (ps:=== (ps:typeof -text-encoder) "undefined"))
+          (if (not (eql (ps:typeof -text-encoder) "undefined"))
               (let ((arr (ps:chain (ps:new (-text-encoder)) (encode str))))
                 (dotimes (i (ps:@ arr length))
                   (ps:chain out (push (aref arr i)))))
@@ -1244,7 +1244,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
      (when (ps:@ window visual-viewport)
        (ps:chain window visual-viewport (add-event-listener "resize" sync-viewport))
        (ps:chain window visual-viewport (add-event-listener "scroll" sync-viewport)))
-     (when (not (ps:=== (ps:typeof -resize-observer) "undefined"))
+     (when (not (eql (ps:typeof -resize-observer) "undefined"))
        (let ((ro (ps:new (-resize-observer (lambda () (fit-editor) (when disp-open (fit-display)))))))
          (ps:chain ro (observe el-stage))))
 
