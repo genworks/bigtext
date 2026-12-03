@@ -32,6 +32,12 @@
   (or (find-symbol name :bigtext)
       (error "Symbol ~a not found in :bigtext" name)))
 
+(defun count-matches (needle haystack)
+  (loop with n = 0
+        for at = (search needle haystack) then (search needle haystack :start2 (1+ at))
+        while at do (incf n)
+        finally (return n)))
+
 (defun val (name) (symbol-value (sym name)))
 (defun call-bt (name &rest args) (apply (symbol-function (sym name)) args))
 
@@ -144,6 +150,13 @@
                   (search "apple-mobile-web-app-capable" body)
                   (search "bt-theme-color" body)
                   (search "bt-root" body)))
+      (check "HTTP response keeps the lab's head content (demos stylesheet)"
+             (search "demos-style.css" body))
+      (check "HTTP response has exactly one viewport meta, and pinch-zoom is allowed"
+             (and (= 1 (count-matches "name=\"viewport\"" body))
+                  (zerop (count-matches "name='viewport'" body))
+                  (not (search "maximum-scale" body))
+                  (not (search "user-scalable" body))))
       (check "HTTP response has zero external CDN dependencies"
              (and (not (search "fonts.googleapis.com" body))
                   (not (search "cdn.jsdelivr.net" body))

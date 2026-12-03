@@ -18,19 +18,29 @@
 (in-package :bigtext)
 
 (defun bt-head-content ()
-  "Head metadata: viewport, home-screen hints, theme color and an inline SVG icon (no external fetches)."
+  "Head metadata: viewport, home-screen hints, theme color and an inline SVG icon (no external
+fetches).  A deployment's home-screen title, touch icon and manifest come from the lab's head."
   (format nil
-          "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content\" />~
+          "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content\" />~
 <meta name=\"apple-mobile-web-app-capable\" content=\"yes\" />~
 <meta name=\"mobile-web-app-capable\" content=\"yes\" />~
 <meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\" />~
-<meta name=\"apple-mobile-web-app-title\" content=\"BigText\" />~
 <meta name=\"theme-color\" content=\"#ffffff\" id=\"bt-theme-color\" />~
 <link rel=\"icon\" type=\"image/svg+xml\" href=\"~a\" />~
-<link rel=\"apple-touch-icon\" href=\"~a\" />~
 <style>#demo-busy-overlay{display:none !important}</style>"
-          *bt-svg-favicon-data-uri*
           *bt-svg-favicon-data-uri*))
+
+(defun bt-drop-viewport-metas (html)
+  "HTML without its <meta name=viewport> tags: the base page's head carries one, and BigText's
+own (bt-head-content) must be the only one."
+  (let ((at (or (search "name=\"viewport\"" html) (search "name='viewport'" html))))
+    (if (null at)
+        html
+        (let ((start (search "<meta" html :end2 at :from-end t))
+              (end (position #\> html :start at)))
+          (if (and start end)
+              (bt-drop-viewport-metas (concatenate 'string (subseq html 0 start) (subseq html (1+ end))))
+              html)))))
 
 (define-object app (prompt-lab:web-app)
   :input-slots
@@ -46,5 +56,9 @@
    (use-anyresize? nil)
    (use-ajax? nil)
    (include-default-favicon? nil)
-   (additional-header-content (bt-head-content))
+   ;; the lab's head first (the AGPL source offer, a deployment's manifest
+   ;; and icons, the demos stylesheet, the form script), as biritch does
+   (additional-header-content
+    (string-append (bt-drop-viewport-metas (call-next-method))
+                   (bt-head-content)))
    (body (bt-render-body-html))))

@@ -724,8 +724,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
          (ps:chain el-root (set-attribute "data-theme" st-theme))
          (ps:chain el-root (set-attribute "data-dark" (if (ps:@ meta is-dark) "true" "false")))
          (ps:chain el-root (set-attribute "data-overlay" (or (ps:@ meta overlay) "none")))
-         (let ((tc (bt-by-id "bt-theme-color")))
-           (when tc (ps:chain tc (set-attribute "content" (or (ps:@ meta theme-color) "#ffffff")))))
+         ;; every theme-color meta: a deployment's head carries the lab's one ahead of ours
+         (let ((tcs (ps:chain document (query-selector-all "meta[name='theme-color']"))))
+           (dotimes (i (ps:@ tcs length))
+             (ps:chain (aref tcs i) (set-attribute "content" (or (ps:@ meta theme-color) "#ffffff")))))
          (let ((cards (ps:chain document (query-selector-all ".bt-tcard"))))
            (dotimes (i (ps:@ cards length))
              (let ((c (aref cards i)))
