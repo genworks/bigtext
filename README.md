@@ -1,6 +1,6 @@
 # BigText
 
-An ad-free, offline-capable giant text display web application built as a modular `cl-lite` Gendl / Prompt Lab application.
+An ad-free giant text display web application built as a modular `cl-lite` Gendl / Prompt Lab application.
 
 ## Features
 
@@ -12,7 +12,8 @@ An ad-free, offline-capable giant text display web application built as a modula
   - **Speak** (Web Speech API text-to-speech with voice selection and optional clear-after-speech).
   - **Saved Phrases & Recent History** (save frequent messages in one tap; recall saved or recent phrases strictly from on-device `localStorage`).
   - **Fullscreen Signboard Display Mode** (Screen Wake Lock, *"Screen stays on. Tap anywhere to hide."* pill, tap-to-hide controls, high-contrast invert boost, attention flash, 180° table-flip, and 3-way **Fit / `<<` Scroll Left / `^^` Scroll Up** mode switch with tap-again speed cycling).
-- **100% Private & Offline-Capable**: Everything typed or saved stays strictly on the device in `localStorage`. Zero ads, zero analytics, zero external asset requests.
+- **Private**: Everything typed or saved stays strictly on the device in `localStorage`. Zero ads, zero analytics, zero external asset requests.
+- **No service worker**: a deployed page lives at an address minted per visit, which a worker cannot keep for offline use, so BigText registers none and needs a connection to open.
 
 ## Layout
 
@@ -21,7 +22,7 @@ An ad-free, offline-capable giant text display web application built as a modula
 - `*.sexp` & `bigtext.asd` — `cl-lite` metadata and generated ASDF system definition.
 - `build/handover.lisp` — Assembles the single Prompt Lab deployable model file (`bigtext-build:write-handover`).
 - `admit.lisp` — Cold-compile Prompt Lab admission checker (`bigtext-admit:check`).
-- `load.lisp` — Loads via `(gdl:cl-lite here)` and publishes `/bigtext` (plus `/bigtext/manifest.json` and `/bigtext/sw.js`).
+- `load.lisp` — Loads via `(gdl:cl-lite here)` and publishes `/bigtext`.
 - `ci/cold-load.lisp` — Cold-image ASDF load, HTTP smoke test, handover admission, and automated test runner.
 - `tests.lisp` — Automated test suite (`bigtext-tests:run-all`).
 

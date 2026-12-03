@@ -1,1 +1,1 @@
-"BigText: ad-free, offline-capable giant text display web app in Gendl."
+"BigText: ad-free giant text display web app in Gendl."

@@ -125,7 +125,10 @@
            (and (search "BigTextQrSvg" js)
                 (search "wakeLock" js)
                 (search "visualViewport" js)
-                (search "speechSynthesis" js)))))
+                (search "speechSynthesis" js)))
+    (check "no service worker and no manifest of its own"
+           (and (not (search "serviceWorker" js))
+                (not (search "rel=\"manifest\"" (call-bt "BT-HEAD-CONTENT")))))))
 
 (defun test-http-smoke ()
   (let* ((port (or (ignore-errors (socket:local-port (net.aserve:wserver-socket gwl::*http-server*)))
@@ -136,7 +139,7 @@
         (net.aserve.client:do-http-request (format nil "http://127.0.0.1:~a/bigtext" port)
           :redirect 5 :timeout 30)
       (check "HTTP GET /bigtext returns 200" (eql status 200))
-      (check "HTTP response has complete HTML and PWA meta"
+      (check "HTTP response has complete HTML and home-screen meta"
              (and (search "</html>" body :test #'char-equal)
                   (search "apple-mobile-web-app-capable" body)
                   (search "bt-theme-color" body)

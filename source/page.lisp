@@ -1253,14 +1253,6 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
        (setf (ps:@ window speech-synthesis onvoiceschanged) populate-voices)
        (populate-voices))
 
-     ;; Optional standalone service worker registration (only at /bigtext so Prompt Lab paths never 404)
-     (when (and (ps:@ navigator service-worker)
-                (or (eql (ps:@ location pathname) "/bigtext")
-                    (eql (ps:@ location pathname) "/bigtext/")))
-       (ps:try
-        (ps:chain navigator service-worker (register "/bigtext/sw.js") (catch (lambda () nil)))
-        (:catch (e) nil)))
-
      ;; Initial state hydration
      (setf (ps:@ el-input value) st-text)
      (apply-theme st-theme)
