@@ -132,6 +132,11 @@
                 (search "wakeLock" js)
                 (search "visualViewport" js)
                 (search "speechSynthesis" js)))
+    (check "speech defaults to on-device voices and says so"
+           (and (search "localService" js)
+                (search "id=\"bt-voice-note\"" body)
+                (search "sends the spoken text to its provider" body)
+                (not (search "stays on your device" body))))
     (check "no service worker and no manifest of its own"
            (and (not (search "serviceWorker" js))
                 (not (search "rel=\"manifest\"" (call-bt "BT-HEAD-CONTENT")))))))

@@ -840,23 +840,69 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
                    (ps:chain recent-box (append-child row))))))))
 
      ;; -------- Web Speech API --------
+     ;; Only a voice with localService true speaks on this device; the others
+     ;; (Chrome's "Google ..." voices among them) send the text to their
+     ;; provider.  So BigText speaks with an on-device voice unless the user
+     ;; picks an online one, which the list labels as such.
+     (defun local-voice-p (v) (eql (ps:@ v local-service) t))
+
+     (defun voice-option (v online?)
+       (let ((opt (ps:chain document (create-element "option"))))
+         (setf (ps:@ opt value) (ps:@ v voice-u-r-i)
+               (ps:@ opt text-content) (+ (ps:@ v name) " (" (ps:@ v lang) ")"
+                                          (if online? " - online" "")))
+         (when (eql (ps:@ v voice-u-r-i) st-voice-uri)
+           (setf (ps:@ opt selected) t))
+         opt))
+
      (defun populate-voices ()
-       (let ((sel (bt-by-id "bt-voice-select")))
+       (let ((sel (bt-by-id "bt-voice-select"))
+             (note (bt-by-id "bt-voice-note")))
          (when (and sel (ps:@ window speech-synthesis))
-           (let ((voices (ps:chain window speech-synthesis (get-voices))))
+           (let* ((voices (ps:chain window speech-synthesis (get-voices)))
+                  (local (ps:chain voices (filter local-voice-p)))
+                  (online (ps:chain voices (filter (lambda (v) (not (local-voice-p v)))))))
              (setf (ps:@ sel inner-h-t-m-l) "")
              (let ((def-opt (ps:chain document (create-element "option"))))
                (setf (ps:@ def-opt value) ""
-                     (ps:@ def-opt text-content) "System Default")
+                     (ps:@ def-opt text-content)
+                     (if (> (ps:@ local length) 0) "Default on-device voice" "No on-device voice"))
                (ps:chain sel (append-child def-opt)))
-             (dotimes (i (ps:@ voices length))
-               (let ((v (aref voices i))
-                     (opt (ps:chain document (create-element "option"))))
-                 (setf (ps:@ opt value) (ps:@ v voice-u-r-i)
-                       (ps:@ opt text-content) (+ (ps:@ v name) " (" (ps:@ v lang) ")"))
-                 (when (eql (ps:@ v voice-u-r-i) st-voice-uri)
-                   (setf (ps:@ opt selected) t))
-                 (ps:chain sel (append-child opt))))))))
+             (dotimes (i (ps:@ local length))
+               (ps:chain sel (append-child (voice-option (aref local i) nil))))
+             (when (> (ps:@ online length) 0)
+               (let ((grp (ps:chain document (create-element "optgroup"))))
+                 (setf (ps:@ grp label) "Online voices: these send your text to the voice provider")
+                 (dotimes (i (ps:@ online length))
+                   (ps:chain grp (append-child (voice-option (aref online i) t))))
+                 (ps:chain sel (append-child grp))))
+             (when note
+               (setf (ps:@ note text-content)
+                     (cond ((eql (ps:@ voices length) 0) "No voices are available in this browser yet.")
+                           ((eql (ps:@ local length) 0)
+                            "This browser has no on-device voice. To use speech, pick an online voice; it sends the spoken text to its provider.")
+                           (t "Speech uses an on-device voice unless you pick an online one."))))))))
+
+     (defun lang-of (s) (aref (ps:chain (or s "") (to-lower-case) (split "-")) 0))
+
+     ;; The voice to speak with: the one picked in Settings, else an on-device
+     ;; one (the default, else one in the browser's language, else the first),
+     ;; else nil -- never an online voice the user did not pick.
+     (defun speech-voice ()
+       (let ((vs (ps:chain window speech-synthesis (get-voices)))
+             (lang (lang-of (ps:@ navigator language)))
+             (picked nil) (fallback nil) (same-lang nil) (first-local nil))
+         (dotimes (i (ps:@ vs length))
+           (let ((v (aref vs i)))
+             (cond ((and st-voice-uri (> (ps:@ st-voice-uri length) 0)
+                         (eql (ps:@ v voice-u-r-i) st-voice-uri))
+                    (setf picked v))
+                   ((local-voice-p v)
+                    (unless first-local (setf first-local v))
+                    (when (and (ps:@ v default) (not fallback)) (setf fallback v))
+                    (when (and (not same-lang) (eql (lang-of (ps:@ v lang)) lang))
+                      (setf same-lang v))))))
+         (or picked fallback same-lang first-local)))
 
      (defun set-speaking-ui (on?)
        (setf speaking? on?)
@@ -878,17 +924,20 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
          (when (eql (ps:@ txt length) 0)
            (show-toast "Type something to speak" nil nil 2000)
            (return-from speak-text nil))
+         (let ((voice (speech-voice)))
+           (unless voice
+             (show-toast (if (eql (ps:@ (ps:chain window speech-synthesis (get-voices)) length) 0)
+                             "No voices yet. Try again in a moment."
+                             "No on-device voice here. Pick an online voice in Settings to speak.")
+                         nil nil 3600)
+             (return-from speak-text nil))
          (ps:try
           (progn
             (ps:chain window speech-synthesis (cancel))
             (let ((u (ps:new (-speech-synthesis-utterance txt))))
-              (setf (ps:@ u rate) st-rate)
-              (when (and st-voice-uri (> (ps:@ st-voice-uri length) 0))
-                (let ((vs (ps:chain window speech-synthesis (get-voices))))
-                  (dotimes (i (ps:@ vs length))
-                    (when (eql (ps:@ (aref vs i) voice-u-r-i) st-voice-uri)
-                      (setf (ps:@ u voice) (aref vs i))
-                      (return)))))
+              (setf (ps:@ u rate) st-rate
+                    (ps:@ u voice) voice
+                    (ps:@ u lang) (ps:@ voice lang))
               (setf (ps:@ u onstart) (lambda () (set-speaking-ui t))
                     (ps:@ u onerror) (lambda () (set-speaking-ui nil))
                     (ps:@ u onend)
@@ -900,7 +949,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
               (ps:chain window speech-synthesis (speak u))))
           (:catch (e)
             (set-speaking-ui nil)
-            (show-toast "Unable to start speech" nil nil 2200)))))
+            (show-toast "Unable to start speech" nil nil 2200))))))
 
      ;; -------- Clear Canvas with Undo --------
      (defun clear-canvas (from-speech?)
@@ -1381,7 +1430,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
             (:div :class "bt-srow-col"
               (:div :class "bt-slabel" (str *bt-svg-speaker*) (:span "Voice settings"))
               (:select :id "bt-voice-select" :class "bt-select" :aria-label "Speech voice"
-                (:option :value "" "System Default"))
+                (:option :value "" "Default on-device voice"))
+              (:div :id "bt-voice-note" :class "bt-sdesc"
+                    "Speech uses an on-device voice unless you pick an online one.")
               (:div :class "bt-rate-row"
                 (:span "Speed")
                 (:input :type "range" :id "bt-rate-range" :min "0.6" :max "1.5" :step "0.1" :value "1.0" :aria-label "Speech speed")
@@ -1414,7 +1465,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
                 (:button :type "button" :id "bt-btn-show-qr" :class "bt-link-btn" (str *bt-svg-qr*) (:span "Show QR Code"))))
             (:div :class "bt-privacy"
               (str *bt-svg-info*)
-              (:span "Your texts remain private. Everything you write or save stays on your device."))
+              (:span "What you type and save is kept in this browser's storage; BigText does not send it anywhere. Speech uses an on-device voice unless you pick an online one, which sends the spoken text to its provider."))
             (:p :class "bt-colophon"
                 "Built in Common Lisp with "
                 (:a :href "https://genworks.com" :target "_blank" :rel "noopener noreferrer" "Gendl")
