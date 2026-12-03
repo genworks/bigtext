@@ -1117,11 +1117,23 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
        (let ((el (bt-by-id id)))
          (when el (ps:chain el class-list (add "bt-open")))))
 
+     ;; The address to share, never this page's own /sessions/<id>/ one (that
+     ;; address is this visit).  A deployed page carries d=<name> in its query:
+     ;; on the deployment's own host (<name>.<domain>) its root is the app;
+     ;; elsewhere (the lab's host) the deployment's path is, as biritch links.
+     ;; A lab preview links back to its session; a session with neither is a
+     ;; local load (load.lisp), published at /bigtext.
      (defun share-url ()
-       (let ((p (ps:@ location pathname)))
-         (if (eql (ps:chain p (index-of "/sessions/")) 0)
-             (+ (ps:@ location origin) "/bigtext")
-             (ps:@ location href))))
+       (let* ((q (ps:new (-u-r-l-search-params (ps:@ location search))))
+              (d (ps:chain q (get "d")))
+              (s (ps:chain q (get "session")))
+              (origin (ps:@ location origin))
+              (host-label (aref (ps:chain (ps:@ location hostname) (split ".")) 0)))
+         (cond ((and d (eql host-label d)) (+ origin "/"))
+               (d (+ origin "/prompt-lab/d/" (encode-u-r-i-component d)))
+               (s (+ origin "/prompt-lab/app?session=" (encode-u-r-i-component s)))
+               ((eql (ps:chain (ps:@ location pathname) (index-of "/sessions/")) 0) (+ origin "/bigtext"))
+               (t (+ origin (ps:@ location pathname))))))
 
      (defun open-qr-sheet ()
        (let ((url (share-url))

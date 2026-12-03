@@ -137,6 +137,9 @@
                 (search "id=\"bt-voice-note\"" body)
                 (search "sends the spoken text to its provider" body)
                 (not (search "stays on your device" body))))
+    (check "share link: deployment root on its own host, deployment path elsewhere"
+           (and (search "hostLabel === d" js)
+                (search "'/prompt-lab/d/'" js)))
     (check "no service worker and no manifest of its own"
            (and (not (search "serviceWorker" js))
                 (not (search "rel=\"manifest\"" (call-bt "BT-HEAD-CONTENT")))))))
