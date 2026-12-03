@@ -8,8 +8,8 @@
 
 ;;; tests.lisp -- Automated test suite for BigText.
 ;;;
-;;; Usage:
-;;;   (load "/projects/gw/bigtext/tests.lisp")
+;;; Usage, with the bigtext checkout at <dir>:
+;;;   (load "<dir>/tests.lisp")
 ;;;   (bigtext-tests:run-all)
 
 (in-package :cl-user)
@@ -21,7 +21,7 @@
 (in-package :bigtext-tests)
 
 (defparameter *root*
-  (directory-namestring (or *load-truename* "/projects/gw/bigtext/")))
+  (directory-namestring (or *load-truename* *default-pathname-defaults*)))
 
 (defun ensure-bigtext-loaded ()
   (unless (and (find-package :bigtext)
@@ -31,6 +31,12 @@
 (defun sym (name)
   (or (find-symbol name :bigtext)
       (error "Symbol ~a not found in :bigtext" name)))
+
+(defun count-matches (needle haystack)
+  (loop with n = 0
+        for at = (search needle haystack) then (search needle haystack :start2 (1+ at))
+        while at do (incf n)
+        finally (return n)))
 
 (defun val (name) (symbol-value (sym name)))
 (defun call-bt (name &rest args) (apply (symbol-function (sym name)) args))
@@ -50,7 +56,7 @@
   (let ((cats (val "*BT-THEME-CATEGORIES*"))
         (themes (val "*BT-THEMES*")))
     (check "6 theme categories defined" (= 6 (length cats)))
-    (check "at least 20 themes defined (23 expected)" (= 23 (length themes)))
+    (check "23 themes defined" (= 23 (length themes)))
     (check "theme ids are unique"
            (= (length themes)
               (length (remove-duplicates (mapcar (lambda (th) (getf th :id)) themes) :test #'string=))))
@@ -112,8 +118,12 @@
                 (search "id=\"bt-sheet-saved\"" body)
                 (search "id=\"bt-sheet-settings\"" body)
                 (search "id=\"bt-sheet-qr\"" body)))
-    (check "display mode has Screen stays on toast"
-           (search "Screen stays on. Tap anywhere to hide." body))
+    (check "display mode claims Screen stays on only from the wake lock's grant"
+           (and (search "Tap anywhere to hide.</div>" body)
+                (not (search "Screen stays on. Tap anywhere to hide.</div>" body))
+                (search "Screen stays on. Tap anywhere to hide." js)
+                (search "cannot keep the screen on" js)
+                (search "was refused" js)))
     (check "zero ad banners or paywall upsells"
            (and (not (search "Remove ads" body :test #'char-equal))
                 (not (search "BigText Premium" body :test #'char-equal))
@@ -125,7 +135,21 @@
            (and (search "BigTextQrSvg" js)
                 (search "wakeLock" js)
                 (search "visualViewport" js)
-                (search "speechSynthesis" js)))))
+                (search "speechSynthesis" js)))
+    (check "speech defaults to on-device voices and says so"
+           (and (search "localService" js)
+                (search "id=\"bt-voice-note\"" body)
+                (search "sends the spoken text to its provider" body)
+                (not (search "stays on your device" body))))
+    (check "share link: deployment root on its own host, deployment path elsewhere"
+           (and (search "hostLabel === d" js)
+                (search "'/prompt-lab/d/'" js)))
+    (check "QR refuses a link over capacity, visibly, instead of truncating it"
+           (and (search "too long for a QR code" js)
+                (not (search "slice(0, maxBytes)" js))))
+    (check "no service worker and no manifest of its own"
+           (and (not (search "serviceWorker" js))
+                (not (search "rel=\"manifest\"" (call-bt "BT-HEAD-CONTENT")))))))
 
 (defun test-http-smoke ()
   (let* ((port (or (ignore-errors (socket:local-port (net.aserve:wserver-socket gwl::*http-server*)))
@@ -136,11 +160,18 @@
         (net.aserve.client:do-http-request (format nil "http://127.0.0.1:~a/bigtext" port)
           :redirect 5 :timeout 30)
       (check "HTTP GET /bigtext returns 200" (eql status 200))
-      (check "HTTP response has complete HTML and PWA meta"
+      (check "HTTP response has complete HTML and home-screen meta"
              (and (search "</html>" body :test #'char-equal)
                   (search "apple-mobile-web-app-capable" body)
                   (search "bt-theme-color" body)
                   (search "bt-root" body)))
+      (check "HTTP response keeps the lab's head content (demos stylesheet)"
+             (search "demos-style.css" body))
+      (check "HTTP response has exactly one viewport meta, and pinch-zoom is allowed"
+             (and (= 1 (count-matches "name=\"viewport\"" body))
+                  (zerop (count-matches "name='viewport'" body))
+                  (not (search "maximum-scale" body))
+                  (not (search "user-scalable" body))))
       (check "HTTP response has zero external CDN dependencies"
              (and (not (search "fonts.googleapis.com" body))
                   (not (search "cdn.jsdelivr.net" body))
@@ -177,7 +208,8 @@
     (test-svg-and-page-markup)
     (test-http-smoke)
     (test-handover-admission)
-    (let ((ok (zerop *fail-count*)))
-      (when *failures*
-        (format t "~&BigText test failures:~{~%  ~a~}~%" (nreverse *failures*)))
-      (list :ok ok :passed *pass-count* :failed *fail-count* :failures (nreverse *failures*)))))
+    (let ((ok (zerop *fail-count*))
+          (failures (reverse *failures*)))
+      (when failures
+        (format t "~&BigText test failures:~{~%  ~a~}~%" failures))
+      (list :ok ok :passed *pass-count* :failed *fail-count* :failures failures))))
