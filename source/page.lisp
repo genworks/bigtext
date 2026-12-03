@@ -87,7 +87,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #bt-root{position:fixed;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;background:var(--bt-bg,#ffffff);color:var(--bt-fg,#000000);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow:hidden;transition:background .18s ease}
 
 /* Main Editor Canvas */
-#bt-stage{position:relative;flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:18px 20px;overflow:hidden;cursor:text}
+#bt-stage{position:relative;flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:10px max(6px,env(safe-area-inset-right,0px)) 10px max(6px,env(safe-area-inset-left,0px));overflow:hidden;cursor:text}
 #bt-input{position:relative;z-index:2;width:100%;max-height:100%;background:transparent;border:none;outline:none;resize:none;margin:0;padding:0;text-align:center;overflow:hidden;color:var(--bt-fg,#000000);caret-color:var(--bt-caret,#19539e);font-family:var(--bt-font,system-ui,sans-serif);font-weight:var(--bt-weight,800);letter-spacing:var(--bt-tracking,-0.02em);text-shadow:var(--bt-shadow,none);line-height:1.08;font-size:64px;white-space:pre-wrap;overflow-wrap:normal;word-break:normal}
 #bt-input.bt-wrap-any{overflow-wrap:anywhere}
 #bt-input::placeholder{color:var(--bt-fg,#000000);opacity:.30;text-shadow:none}
@@ -130,7 +130,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #bt-display-toast{position:fixed;left:50%;top:max(18px,env(safe-area-inset-top,18px));transform:translateX(-50%);z-index:48;background:rgba(12,12,14,0.92);color:#ffffff;padding:9px 18px;border-radius:999px;font-size:13.5px;font-weight:600;letter-spacing:.01em;box-shadow:0 4px 16px rgba(0,0,0,0.28);pointer-events:none;opacity:0;transition:opacity .28s ease;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
 #bt-display-toast.bt-show{opacity:1}
 
-#bt-display-stage{position:relative;z-index:2;flex:1 1 auto;width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:56px 24px 76px;overflow:hidden;cursor:pointer}
+#bt-display-stage{position:relative;z-index:2;flex:1 1 auto;width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:56px max(6px,env(safe-area-inset-right,0px)) 76px max(6px,env(safe-area-inset-left,0px));overflow:hidden;cursor:pointer}
 #bt-display-stage.bt-flipped{transform:rotate(180deg)}
 #bt-display-text{width:100%;text-align:center;color:var(--bt-fg,#000000);font-family:var(--bt-font,system-ui,sans-serif);font-weight:var(--bt-weight,800);letter-spacing:var(--bt-tracking,-0.02em);text-shadow:var(--bt-shadow,none);line-height:1.08;white-space:pre-wrap;overflow-wrap:normal;word-break:normal}
 #bt-display-text.bt-wrap-any{overflow-wrap:anywhere}
@@ -139,7 +139,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #bt-display[data-mode='scroll-left'] #bt-display-text,#bt-display[data-mode='scroll-up'] #bt-display-text{display:none}
 #bt-display[data-mode='scroll-left'] #bt-marquee-wrap,#bt-display[data-mode='scroll-up'] #bt-marquee-wrap{display:flex}
 #bt-display[data-mode='scroll-left'] #bt-marquee-text{white-space:nowrap;top:50%;left:0}
-#bt-display[data-mode='scroll-up'] #bt-marquee-text{white-space:pre-wrap;overflow-wrap:break-word;text-align:center;width:calc(100% - 44px);left:22px;top:0}
+#bt-display[data-mode='scroll-up'] #bt-marquee-text{white-space:pre-wrap;overflow-wrap:break-word;text-align:center;width:calc(100% - 12px);left:6px;top:0}
 
 /* Display Mode Bottom Control Dock */
 #bt-display-dock{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom,18px));z-index:46;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 14px;transition:opacity .24s ease,transform .24s ease}
