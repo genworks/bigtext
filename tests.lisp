@@ -8,8 +8,8 @@
 
 ;;; tests.lisp -- Automated test suite for BigText.
 ;;;
-;;; Usage:
-;;;   (load "/projects/gw/bigtext/tests.lisp")
+;;; Usage, with the bigtext checkout at <dir>:
+;;;   (load "<dir>/tests.lisp")
 ;;;   (bigtext-tests:run-all)
 
 (in-package :cl-user)
@@ -21,7 +21,7 @@
 (in-package :bigtext-tests)
 
 (defparameter *root*
-  (directory-namestring (or *load-truename* "/projects/gw/bigtext/")))
+  (directory-namestring (or *load-truename* *default-pathname-defaults*)))
 
 (defun ensure-bigtext-loaded ()
   (unless (and (find-package :bigtext)

@@ -28,24 +28,27 @@ An ad-free giant text display web application built as a modular `cl-lite` Gendl
 
 ## Usage
 
+In a Gendl image with the Prompt Lab (`:prompt-lab`) loaded, and `<dir>/`
+standing for this checkout's directory:
+
 ### Load and Publish Locally
 
 ```lisp
-(load "/projects/gw/bigtext/load.lisp")
+(load "<dir>/load.lisp")   ; then open http://localhost:9080/bigtext
 ```
 
 ### Regenerate `bigtext.asd` from `.sexp` Metadata
 
 ```lisp
-(gdl:cl-lite "/projects/gw/bigtext/" :create-asd-file? t)
+(gdl:cl-lite "<dir>/" :create-asd-file? t)
 ```
 
 ### Build and Check Prompt Lab Handover Admission
 
 ```lisp
-(load "/projects/gw/bigtext/build/handover.lisp")
+(load "<dir>/build/handover.lisp")
 (bigtext-build:write-handover "/tmp/bigtext-handover.lisp")
-(load "/projects/gw/bigtext/admit.lisp")
+(load "<dir>/admit.lisp")
 (bigtext-admit:check "/tmp/bigtext-handover.lisp")
 ;; => (:ADMITTED T :WARNINGS NIL)
 ```
@@ -53,9 +56,18 @@ An ad-free giant text display web application built as a modular `cl-lite` Gendl
 ### Run the Automated Test Suite
 
 ```lisp
-(load "/projects/gw/bigtext/tests.lisp")
+(load "<dir>/tests.lisp")
 (bigtext-tests:run-all)
 ```
+
+### Run the CI Gate Locally
+
+`ci/cold-load.lisp` is what the `cold-load` job runs: on a fresh
+`genworks/gendl:devo-ccl` container, with `BIGTEXT_DIR`, `DEMOS_DIR` and
+`MONOCLE_DIR` naming checkouts of this repository, `genworks/demos` and
+`clo/monocle` at the refs `.gitlab-ci.yml` pins, run
+`./gdl/program/gdl-ccl -n -b --load <dir>/ci/cold-load.lisp` from `/opt/gendl`.
+Any warning or failed test fails it.
 
 ## License
 
