@@ -324,6 +324,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
         (array 5 108 1 108 26 (array 6 30))
         (array 6 136 2 68 18 (array 6 34))))
 
+     ;; The most bytes a code here holds: version 6's data codewords, less the
+     ;; mode and count (and the terminator's room).  A longer text gets no code.
+     (ps:var qr-max-bytes (- (aref (aref qr-specs (- (ps:@ qr-specs length) 1)) 1) 2))
+
      (defun qr-pick-spec (byte-len)
        (let ((needed (+ byte-len 2))
              (chosen (aref qr-specs (- (ps:@ qr-specs length) 1))))
@@ -339,18 +343,16 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
               (num-blocks (aref spec 2))
               (dpb (aref spec 3))
               (ecpb (aref spec 4))
-              (max-bytes (- total-data 2))
-              (trimmed (if (> (ps:@ bytes length) max-bytes)
-                           (ps:chain bytes (slice 0 max-bytes))
-                           bytes))
+              ;; qr-build-matrix refuses a text over qr-max-bytes, so it all fits
+              (payload bytes)
               (bits (array)))
          (defun push-bits (val count)
            (do ((i (- count 1) (- i 1))) ((< i 0))
              (ps:chain bits (push (logand (ash val (- i)) 1)))))
          (push-bits 4 4)
-         (push-bits (ps:@ trimmed length) 8)
-         (dotimes (i (ps:@ trimmed length))
-           (push-bits (aref trimmed i) 8))
+         (push-bits (ps:@ payload length) 8)
+         (dotimes (i (ps:@ payload length))
+           (push-bits (aref payload i) 8))
          (let ((cap-bits (* total-data 8)))
            (dotimes (i 4)
              (when (< (ps:@ bits length) cap-bits)
@@ -437,9 +439,15 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
            (incf pen (* steps 10)))
          pen))
 
+     ;; nil for a text over qr-max-bytes: the caller says so (open-qr-sheet)
      (defun qr-build-matrix (text)
-       (let* ((bytes (qr-utf8-bytes text))
-              (spec (qr-pick-spec (ps:@ bytes length)))
+       (let ((bytes (qr-utf8-bytes text)))
+         (if (> (ps:@ bytes length) qr-max-bytes)
+             nil
+             (qr-matrix-for-bytes bytes))))
+
+     (defun qr-matrix-for-bytes (bytes)
+       (let* ((spec (qr-pick-spec (ps:@ bytes length)))
               (ver (aref spec 0))
               (align (aref spec 5))
               (size (+ 17 (* 4 ver)))
@@ -484,7 +492,6 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
            (let ((v (if (eql (rem i 2) 0) 1 0)))
              (set-fn 6 i v)
              (set-fn i 6 v)))
-         (set-fn (+ (* 4 ver) 9) 8 1)
          (dotimes (i 9)
            (unless (eql i 6)
              (set-fn 8 i 0)
@@ -492,6 +499,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
          (dotimes (i 8)
            (set-fn 8 (- size 1 i) 0)
            (set-fn (- size 1 i) 8 0))
+         ;; the dark module, (4V+9, 8) = (size-8, 8): after the reserve loop
+         ;; above, whose last pass would clear it
+         (set-fn (+ (* 4 ver) 9) 8 1)
          (let ((bit-idx 0)
                (total-bits (* (ps:@ codewords length) 8))
                (up t)
@@ -559,9 +569,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
                    (setf best-pen p best-mod cand)))))
            (ps:create :size size :modules best-mod))))
 
+     ;; the code as an SVG string, or nil for a text too long to hold
      (defun qr-svg-for-text (text)
-       (let* ((res (qr-build-matrix text))
-              (sz (ps:@ res size))
+       (let ((res (qr-build-matrix text)))
+         (when res (qr-svg-for-matrix res))))
+
+     (defun qr-svg-for-matrix (res)
+       (let* ((sz (ps:@ res size))
               (mod (ps:@ res modules))
               (q 4)
               (vb (+ sz (* 2 q)))
@@ -1166,7 +1180,18 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
        (let ((url (share-url))
              (target (bt-by-id "bt-qr-target"))
              (lbl (bt-by-id "bt-qr-url")))
-         (when target (setf (ps:@ target inner-h-t-m-l) (qr-svg-for-text url)))
+         (when target
+           (let ((svg (qr-svg-for-text url)))
+             (if svg
+                 (setf (ps:@ target inner-h-t-m-l) svg)
+                 (let ((p (ps:chain document (create-element "div"))))
+                   (setf (ps:@ p class-name) "bt-empty-note"
+                         (ps:@ p text-content)
+                         (+ "This link is too long for a QR code here ("
+                            (ps:@ (qr-utf8-bytes url) length) " bytes; the most is "
+                            qr-max-bytes "). Use Copy link instead.")
+                         (ps:@ target inner-h-t-m-l) "")
+                   (ps:chain target (append-child p))))))
          (when lbl (setf (ps:@ lbl text-content) url))
          (open-sheet "bt-sheet-qr")))
 

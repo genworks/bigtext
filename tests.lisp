@@ -144,6 +144,9 @@
     (check "share link: deployment root on its own host, deployment path elsewhere"
            (and (search "hostLabel === d" js)
                 (search "'/prompt-lab/d/'" js)))
+    (check "QR refuses a link over capacity, visibly, instead of truncating it"
+           (and (search "too long for a QR code" js)
+                (not (search "slice(0, maxBytes)" js))))
     (check "no service worker and no manifest of its own"
            (and (not (search "serviceWorker" js))
                 (not (search "rel=\"manifest\"" (call-bt "BT-HEAD-CONTENT")))))))
