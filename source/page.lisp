@@ -242,7 +242,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
      (defun bt-ls-get (k fallback)
        (ps:try
         (let ((v (ps:chain local-storage (get-item k))))
-          (if (or (ps:=== v nil) (ps:=== v ps:undefined)) fallback v))
+          (if (or (eql v nil) (eql v ps:undefined)) fallback v))
         (:catch (e) fallback)))
 
      (defun bt-ls-set (k v)
@@ -303,7 +303,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
      (defun qr-utf8-bytes (str)
        (let ((out (array)))
          (ps:try
-          (if (not (ps:=== (ps:typeof -text-encoder) "undefined"))
+          (if (not (eql (ps:typeof -text-encoder) "undefined"))
               (let ((arr (ps:chain (ps:new (-text-encoder)) (encode str))))
                 (dotimes (i (ps:@ arr length))
                   (ps:chain out (push (aref arr i)))))
@@ -324,6 +324,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
         (array 5 108 1 108 26 (array 6 30))
         (array 6 136 2 68 18 (array 6 34))))
 
+     ;; The most bytes a code here holds: version 6's data codewords, less the
+     ;; mode and count (and the terminator's room).  A longer text gets no code.
+     (ps:var qr-max-bytes (- (aref (aref qr-specs (- (ps:@ qr-specs length) 1)) 1) 2))
+
      (defun qr-pick-spec (byte-len)
        (let ((needed (+ byte-len 2))
              (chosen (aref qr-specs (- (ps:@ qr-specs length) 1))))
@@ -339,18 +343,16 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
               (num-blocks (aref spec 2))
               (dpb (aref spec 3))
               (ecpb (aref spec 4))
-              (max-bytes (- total-data 2))
-              (trimmed (if (> (ps:@ bytes length) max-bytes)
-                           (ps:chain bytes (slice 0 max-bytes))
-                           bytes))
+              ;; qr-build-matrix refuses a text over qr-max-bytes, so it all fits
+              (payload bytes)
               (bits (array)))
          (defun push-bits (val count)
            (do ((i (- count 1) (- i 1))) ((< i 0))
              (ps:chain bits (push (logand (ash val (- i)) 1)))))
          (push-bits 4 4)
-         (push-bits (ps:@ trimmed length) 8)
-         (dotimes (i (ps:@ trimmed length))
-           (push-bits (aref trimmed i) 8))
+         (push-bits (ps:@ payload length) 8)
+         (dotimes (i (ps:@ payload length))
+           (push-bits (aref payload i) 8))
          (let ((cap-bits (* total-data 8)))
            (dotimes (i 4)
              (when (< (ps:@ bits length) cap-bits)
@@ -437,9 +439,15 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
            (incf pen (* steps 10)))
          pen))
 
+     ;; nil for a text over qr-max-bytes: the caller says so (open-qr-sheet)
      (defun qr-build-matrix (text)
-       (let* ((bytes (qr-utf8-bytes text))
-              (spec (qr-pick-spec (ps:@ bytes length)))
+       (let ((bytes (qr-utf8-bytes text)))
+         (if (> (ps:@ bytes length) qr-max-bytes)
+             nil
+             (qr-matrix-for-bytes bytes))))
+
+     (defun qr-matrix-for-bytes (bytes)
+       (let* ((spec (qr-pick-spec (ps:@ bytes length)))
               (ver (aref spec 0))
               (align (aref spec 5))
               (size (+ 17 (* 4 ver)))
@@ -484,7 +492,6 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
            (let ((v (if (eql (rem i 2) 0) 1 0)))
              (set-fn 6 i v)
              (set-fn i 6 v)))
-         (set-fn (+ (* 4 ver) 9) 8 1)
          (dotimes (i 9)
            (unless (eql i 6)
              (set-fn 8 i 0)
@@ -492,6 +499,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
          (dotimes (i 8)
            (set-fn 8 (- size 1 i) 0)
            (set-fn (- size 1 i) 8 0))
+         ;; the dark module, (4V+9, 8) = (size-8, 8): after the reserve loop
+         ;; above, whose last pass would clear it
+         (set-fn (+ (* 4 ver) 9) 8 1)
          (let ((bit-idx 0)
                (total-bits (* (ps:@ codewords length) 8))
                (up t)
@@ -559,9 +569,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
                    (setf best-pen p best-mod cand)))))
            (ps:create :size size :modules best-mod))))
 
+     ;; the code as an SVG string, or nil for a text too long to hold
      (defun qr-svg-for-text (text)
-       (let* ((res (qr-build-matrix text))
-              (sz (ps:@ res size))
+       (let ((res (qr-build-matrix text)))
+         (when res (qr-svg-for-matrix res))))
+
+     (defun qr-svg-for-matrix (res)
+       (let* ((sz (ps:@ res size))
               (mod (ps:@ res modules))
               (q 4)
               (vb (+ sz (* 2 q)))
@@ -598,6 +612,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
      (ps:var disp-raf nil)
      (ps:var disp-toast-tmr nil)
      (ps:var wake-lock nil)
+     (ps:var disp-gen 0)
      (ps:var undo-text nil)
      (ps:var toast-tmr nil)
      (ps:var speaking? nil)
@@ -724,8 +739,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
          (ps:chain el-root (set-attribute "data-theme" st-theme))
          (ps:chain el-root (set-attribute "data-dark" (if (ps:@ meta is-dark) "true" "false")))
          (ps:chain el-root (set-attribute "data-overlay" (or (ps:@ meta overlay) "none")))
-         (let ((tc (bt-by-id "bt-theme-color")))
-           (when tc (ps:chain tc (set-attribute "content" (or (ps:@ meta theme-color) "#ffffff")))))
+         ;; every theme-color meta: a deployment's head carries the lab's one ahead of ours
+         (let ((tcs (ps:chain document (query-selector-all "meta[name='theme-color']"))))
+           (dotimes (i (ps:@ tcs length))
+             (ps:chain (aref tcs i) (set-attribute "content" (or (ps:@ meta theme-color) "#ffffff")))))
          (let ((cards (ps:chain document (query-selector-all ".bt-tcard"))))
            (dotimes (i (ps:@ cards length))
              (let ((c (aref cards i)))
@@ -838,23 +855,69 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
                    (ps:chain recent-box (append-child row))))))))
 
      ;; -------- Web Speech API --------
+     ;; Only a voice with localService true speaks on this device; the others
+     ;; (Chrome's "Google ..." voices among them) send the text to their
+     ;; provider.  So BigText speaks with an on-device voice unless the user
+     ;; picks an online one, which the list labels as such.
+     (defun local-voice-p (v) (eql (ps:@ v local-service) t))
+
+     (defun voice-option (v online?)
+       (let ((opt (ps:chain document (create-element "option"))))
+         (setf (ps:@ opt value) (ps:@ v voice-u-r-i)
+               (ps:@ opt text-content) (+ (ps:@ v name) " (" (ps:@ v lang) ")"
+                                          (if online? " - online" "")))
+         (when (eql (ps:@ v voice-u-r-i) st-voice-uri)
+           (setf (ps:@ opt selected) t))
+         opt))
+
      (defun populate-voices ()
-       (let ((sel (bt-by-id "bt-voice-select")))
+       (let ((sel (bt-by-id "bt-voice-select"))
+             (note (bt-by-id "bt-voice-note")))
          (when (and sel (ps:@ window speech-synthesis))
-           (let ((voices (ps:chain window speech-synthesis (get-voices))))
+           (let* ((voices (ps:chain window speech-synthesis (get-voices)))
+                  (local (ps:chain voices (filter local-voice-p)))
+                  (online (ps:chain voices (filter (lambda (v) (not (local-voice-p v)))))))
              (setf (ps:@ sel inner-h-t-m-l) "")
              (let ((def-opt (ps:chain document (create-element "option"))))
                (setf (ps:@ def-opt value) ""
-                     (ps:@ def-opt text-content) "System Default")
+                     (ps:@ def-opt text-content)
+                     (if (> (ps:@ local length) 0) "Default on-device voice" "No on-device voice"))
                (ps:chain sel (append-child def-opt)))
-             (dotimes (i (ps:@ voices length))
-               (let ((v (aref voices i))
-                     (opt (ps:chain document (create-element "option"))))
-                 (setf (ps:@ opt value) (ps:@ v voice-u-r-i)
-                       (ps:@ opt text-content) (+ (ps:@ v name) " (" (ps:@ v lang) ")"))
-                 (when (eql (ps:@ v voice-u-r-i) st-voice-uri)
-                   (setf (ps:@ opt selected) t))
-                 (ps:chain sel (append-child opt))))))))
+             (dotimes (i (ps:@ local length))
+               (ps:chain sel (append-child (voice-option (aref local i) nil))))
+             (when (> (ps:@ online length) 0)
+               (let ((grp (ps:chain document (create-element "optgroup"))))
+                 (setf (ps:@ grp label) "Online voices: these send your text to the voice provider")
+                 (dotimes (i (ps:@ online length))
+                   (ps:chain grp (append-child (voice-option (aref online i) t))))
+                 (ps:chain sel (append-child grp))))
+             (when note
+               (setf (ps:@ note text-content)
+                     (cond ((eql (ps:@ voices length) 0) "No voices are available in this browser yet.")
+                           ((eql (ps:@ local length) 0)
+                            "This browser has no on-device voice. To use speech, pick an online voice; it sends the spoken text to its provider.")
+                           (t "Speech uses an on-device voice unless you pick an online one."))))))))
+
+     (defun lang-of (s) (aref (ps:chain (or s "") (to-lower-case) (split "-")) 0))
+
+     ;; The voice to speak with: the one picked in Settings, else an on-device
+     ;; one (the default, else one in the browser's language, else the first),
+     ;; else nil -- never an online voice the user did not pick.
+     (defun speech-voice ()
+       (let ((vs (ps:chain window speech-synthesis (get-voices)))
+             (lang (lang-of (ps:@ navigator language)))
+             (picked nil) (fallback nil) (same-lang nil) (first-local nil))
+         (dotimes (i (ps:@ vs length))
+           (let ((v (aref vs i)))
+             (cond ((and st-voice-uri (> (ps:@ st-voice-uri length) 0)
+                         (eql (ps:@ v voice-u-r-i) st-voice-uri))
+                    (setf picked v))
+                   ((local-voice-p v)
+                    (unless first-local (setf first-local v))
+                    (when (and (ps:@ v default) (not fallback)) (setf fallback v))
+                    (when (and (not same-lang) (eql (lang-of (ps:@ v lang)) lang))
+                      (setf same-lang v))))))
+         (or picked fallback same-lang first-local)))
 
      (defun set-speaking-ui (on?)
        (setf speaking? on?)
@@ -876,17 +939,20 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
          (when (eql (ps:@ txt length) 0)
            (show-toast "Type something to speak" nil nil 2000)
            (return-from speak-text nil))
+         (let ((voice (speech-voice)))
+           (unless voice
+             (show-toast (if (eql (ps:@ (ps:chain window speech-synthesis (get-voices)) length) 0)
+                             "No voices yet. Try again in a moment."
+                             "No on-device voice here. Pick an online voice in Settings to speak.")
+                         nil nil 3600)
+             (return-from speak-text nil))
          (ps:try
           (progn
             (ps:chain window speech-synthesis (cancel))
             (let ((u (ps:new (-speech-synthesis-utterance txt))))
-              (setf (ps:@ u rate) st-rate)
-              (when (and st-voice-uri (> (ps:@ st-voice-uri length) 0))
-                (let ((vs (ps:chain window speech-synthesis (get-voices))))
-                  (dotimes (i (ps:@ vs length))
-                    (when (eql (ps:@ (aref vs i) voice-u-r-i) st-voice-uri)
-                      (setf (ps:@ u voice) (aref vs i))
-                      (return)))))
+              (setf (ps:@ u rate) st-rate
+                    (ps:@ u voice) voice
+                    (ps:@ u lang) (ps:@ voice lang))
               (setf (ps:@ u onstart) (lambda () (set-speaking-ui t))
                     (ps:@ u onerror) (lambda () (set-speaking-ui nil))
                     (ps:@ u onend)
@@ -898,7 +964,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
               (ps:chain window speech-synthesis (speak u))))
           (:catch (e)
             (set-speaking-ui nil)
-            (show-toast "Unable to start speech" nil nil 2200)))))
+            (show-toast "Unable to start speech" nil nil 2200))))))
 
      ;; -------- Clear Canvas with Undo --------
      (defun clear-canvas (from-speech?)
@@ -924,20 +990,44 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
              (ps:chain el-input (focus))))))
 
      ;; -------- Screen Wake Lock & Fullscreen --------
-     (defun acquire-wake-lock ()
-       (ps:try
-        (when (and (ps:@ navigator wake-lock) (ps:@ navigator wake-lock request))
-          (ps:chain navigator wake-lock (request "screen")
-                    (then (lambda (wl) (setf wake-lock wl)))
-                    (catch (lambda () nil))))
-        (:catch (e) nil)))
+     ;; The display says "Screen stays on" only once the lock is held, and says
+     ;; so when the browser has no Wake Lock or refuses it.  disp-gen counts
+     ;; each entry to and exit from the display: a lock granted after the
+     ;; display it was asked for has closed is released at once.
+     (defun wake-lock-unheld (why announce?)
+       (when (and announce? disp-open)
+         (show-display-toast (+ why " The screen may turn off. Tap anywhere to hide.") 4200)))
+
+     (defun drop-lock (wl)
+       (ps:try (ps:chain wl (release) (catch (lambda () nil))) (:catch (e) nil)))
+
+     (defun acquire-wake-lock (announce?)
+       (let ((gen disp-gen))
+         (if (not (and (ps:@ navigator wake-lock) (ps:@ navigator wake-lock request)))
+             (wake-lock-unheld "This browser cannot keep the screen on." announce?)
+             (ps:try
+              (ps:chain navigator wake-lock (request "screen")
+                        (then (lambda (wl)
+                                (if (or (not disp-open) (not (eql gen disp-gen)))
+                                    (drop-lock wl)
+                                    (progn
+                                      (when (and wake-lock (not (eql wake-lock wl)))
+                                        (drop-lock wake-lock))
+                                      (setf wake-lock wl)
+                                      (ps:chain wl (add-event-listener "release"
+                                                     (lambda () (when (eql wake-lock wl) (setf wake-lock nil)))))
+                                      (when announce?
+                                        (show-display-toast "Screen stays on. Tap anywhere to hide." 3000))))))
+                        (catch (lambda ()
+                                 (when (eql gen disp-gen)
+                                   (wake-lock-unheld "Keeping the screen on was refused." announce?)))))
+              (:catch (e)
+                (wake-lock-unheld "Keeping the screen on was refused." announce?))))))
 
      (defun release-wake-lock ()
-       (ps:try
-        (when wake-lock
-          (ps:chain wake-lock (release))
-          (setf wake-lock nil))
-        (:catch (e) nil)))
+       (when wake-lock
+         (drop-lock wake-lock)
+         (setf wake-lock nil)))
 
      ;; -------- Display Mode & Marquee Animation --------
      (defun stop-marquee ()
@@ -1023,20 +1113,22 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
        (ps:chain el-input (blur))
        (record-recent (ps:@ el-input value))
        (setf disp-open t)
+       (incf disp-gen)
        (ps:chain el-display class-list (add "bt-open"))
        (ps:chain el-display class-list (remove "bt-controls-hidden"))
        (sync-flip-ui)
        (set-display-mode "fit")
-       (acquire-wake-lock)
+       (show-display-toast "Tap anywhere to hide." 3000)
+       (acquire-wake-lock t)
        (ps:try
         (when (and (ps:@ document document-element request-fullscreen)
                    (not (ps:@ document fullscreen-element)))
           (ps:chain document document-element (request-fullscreen) (catch (lambda () nil))))
-        (:catch (e) nil))
-       (show-display-toast "Screen stays on. Tap anywhere to hide." 3000))
+        (:catch (e) nil)))
 
      (defun exit-display ()
        (setf disp-open nil)
+       (incf disp-gen)
        (stop-marquee)
        (release-wake-lock)
        (ps:chain el-display class-list (remove "bt-open"))
@@ -1066,17 +1158,40 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
        (let ((el (bt-by-id id)))
          (when el (ps:chain el class-list (add "bt-open")))))
 
+     ;; The address to share, never this page's own /sessions/<id>/ one (that
+     ;; address is this visit).  A deployed page carries d=<name> in its query:
+     ;; on the deployment's own host (<name>.<domain>) its root is the app;
+     ;; elsewhere (the lab's host) the deployment's path is, as biritch links.
+     ;; A lab preview links back to its session; a session with neither is a
+     ;; local load (load.lisp), published at /bigtext.
      (defun share-url ()
-       (let ((p (ps:@ location pathname)))
-         (if (eql (ps:chain p (index-of "/sessions/")) 0)
-             (+ (ps:@ location origin) "/bigtext")
-             (ps:@ location href))))
+       (let* ((q (ps:new (-u-r-l-search-params (ps:@ location search))))
+              (d (ps:chain q (get "d")))
+              (s (ps:chain q (get "session")))
+              (origin (ps:@ location origin))
+              (host-label (aref (ps:chain (ps:@ location hostname) (split ".")) 0)))
+         (cond ((and d (eql host-label d)) (+ origin "/"))
+               (d (+ origin "/prompt-lab/d/" (encode-u-r-i-component d)))
+               (s (+ origin "/prompt-lab/app?session=" (encode-u-r-i-component s)))
+               ((eql (ps:chain (ps:@ location pathname) (index-of "/sessions/")) 0) (+ origin "/bigtext"))
+               (t (+ origin (ps:@ location pathname))))))
 
      (defun open-qr-sheet ()
        (let ((url (share-url))
              (target (bt-by-id "bt-qr-target"))
              (lbl (bt-by-id "bt-qr-url")))
-         (when target (setf (ps:@ target inner-h-t-m-l) (qr-svg-for-text url)))
+         (when target
+           (let ((svg (qr-svg-for-text url)))
+             (if svg
+                 (setf (ps:@ target inner-h-t-m-l) svg)
+                 (let ((p (ps:chain document (create-element "div"))))
+                   (setf (ps:@ p class-name) "bt-empty-note"
+                         (ps:@ p text-content)
+                         (+ "This link is too long for a QR code here ("
+                            (ps:@ (qr-utf8-bytes url) length) " bytes; the most is "
+                            qr-max-bytes "). Use Copy link instead.")
+                         (ps:@ target inner-h-t-m-l) "")
+                   (ps:chain target (append-child p))))))
          (when lbl (setf (ps:@ lbl text-content) url))
          (open-sheet "bt-sheet-qr")))
 
@@ -1235,7 +1350,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
      (ps:chain document (add-event-listener "visibilitychange"
        (lambda ()
          (when (and disp-open (eql (ps:@ document visibility-state) "visible"))
-           (acquire-wake-lock)))))
+           (acquire-wake-lock nil)))))
 
      ;; Resize & visualViewport listeners
      (ps:chain window (add-event-listener "resize" sync-viewport))
@@ -1244,7 +1359,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
      (when (ps:@ window visual-viewport)
        (ps:chain window visual-viewport (add-event-listener "resize" sync-viewport))
        (ps:chain window visual-viewport (add-event-listener "scroll" sync-viewport)))
-     (when (not (ps:=== (ps:typeof -resize-observer) "undefined"))
+     (when (not (eql (ps:typeof -resize-observer) "undefined"))
        (let ((ro (ps:new (-resize-observer (lambda () (fit-editor) (when disp-open (fit-display)))))))
          (ps:chain ro (observe el-stage))))
 
@@ -1252,14 +1367,6 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
      (when (ps:@ window speech-synthesis)
        (setf (ps:@ window speech-synthesis onvoiceschanged) populate-voices)
        (populate-voices))
-
-     ;; Optional standalone service worker registration (only at /bigtext so Prompt Lab paths never 404)
-     (when (and (ps:@ navigator service-worker)
-                (or (eql (ps:@ location pathname) "/bigtext")
-                    (eql (ps:@ location pathname) "/bigtext/")))
-       (ps:try
-        (ps:chain navigator service-worker (register "/bigtext/sw.js") (catch (lambda () nil)))
-        (:catch (e) nil)))
 
      ;; Initial state hydration
      (setf (ps:@ el-input value) st-text)
@@ -1330,7 +1437,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
       ;; Fullscreen Signboard Display Mode
       (:div :id "bt-display" :data-mode "fit" :role "dialog" :aria-label "Signboard display"
         (:div :class "bt-overlay" :aria-hidden "true")
-        (:div :id "bt-display-toast" "Screen stays on. Tap anywhere to hide.")
+        (:div :id "bt-display-toast" "Tap anywhere to hide.")
         (:div :id "bt-display-stage"
           (:div :id "bt-display-text")
           (:div :id "bt-marquee-wrap"
@@ -1387,7 +1494,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
             (:div :class "bt-srow-col"
               (:div :class "bt-slabel" (str *bt-svg-speaker*) (:span "Voice settings"))
               (:select :id "bt-voice-select" :class "bt-select" :aria-label "Speech voice"
-                (:option :value "" "System Default"))
+                (:option :value "" "Default on-device voice"))
+              (:div :id "bt-voice-note" :class "bt-sdesc"
+                    "Speech uses an on-device voice unless you pick an online one.")
               (:div :class "bt-rate-row"
                 (:span "Speed")
                 (:input :type "range" :id "bt-rate-range" :min "0.6" :max "1.5" :step "0.1" :value "1.0" :aria-label "Speech speed")
@@ -1420,7 +1529,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
                 (:button :type "button" :id "bt-btn-show-qr" :class "bt-link-btn" (str *bt-svg-qr*) (:span "Show QR Code"))))
             (:div :class "bt-privacy"
               (str *bt-svg-info*)
-              (:span "Your texts remain private. Everything you write or save stays on your device."))
+              (:span "What you type and save is kept in this browser's storage; BigText does not send it anywhere. Speech uses an on-device voice unless you pick an online one, which sends the spoken text to its provider."))
             (:p :class "bt-colophon"
                 "Built in Common Lisp with "
                 (:a :href "https://genworks.com" :target "_blank" :rel "noopener noreferrer" "Gendl")

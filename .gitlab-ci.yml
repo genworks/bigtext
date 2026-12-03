@@ -40,6 +40,9 @@ variables:
   GIT_DEPTH: "1"
   DEMOS_REF: "3b4d5acfbb14ecf12de2dbcdead43627553c393a"
   MONOCLE_REF: "1723fd9377d9ac7a6f15498b4e925a4b413f1f96"
+  # the deployment's title and description in the lab (deploy, below)
+  APP_TITLE: "BigText"
+  APP_BLURB: "Ad-free full-screen giant text signboard for phones and browsers, with 23 themes, built in Common Lisp on Gendl"
 
 .fetch-lab: &fetch-lab
   - rm -rf /tmp/bigtext && cp -r "$CI_PROJECT_DIR" /tmp/bigtext
@@ -73,7 +76,6 @@ cold-load:
   variables:
     GIT_DEPTH: "1"
     PL_DEPLOY_CONF: /tmp/pl/cli.conf
-    PL_BLURB: "Ad-free full-screen giant text signboard for phones and browsers, with 23 themes, Wake Lock, and on-device privacy, built in Common Lisp on Gendl."
   script:
     - *fetch-lab
     - cd /opt/gendl
@@ -89,12 +91,17 @@ cold-load:
     - install -m 600 "$PL_DEPLOY_TOKEN" /tmp/pl/deploy.token
     - >-
       printf 'front = %s\ntoken-file = /tmp/pl/deploy.token\nwait = 180\n' "$PL_FRONT" > /tmp/pl/cli.conf
+    # the title and the description: the app's own as `bigtext`; as `bigtext-devo`,
+    # "BigText (devo)" and the branch named in the description; a feature's the same way
     - >-
-      PL_TITLE=BigText;
-      [ "$CI_ENVIRONMENT_NAME" = bigtext ] || PL_TITLE="BigText (${CI_ENVIRONMENT_NAME#bigtext-})"
+      case "$CI_ENVIRONMENT_NAME" in
+      bigtext) DEPLOY_TITLE="$APP_TITLE"; DEPLOY_BLURB="$APP_BLURB." ;;
+      *) DEPLOY_TITLE="$APP_TITLE (${CI_ENVIRONMENT_NAME#bigtext-})";
+      DEPLOY_BLURB="$APP_BLURB, the ${CI_ENVIRONMENT_NAME#bigtext-} branch." ;;
+      esac
     - >-
       bash /tmp/demos/prompt-lab/cli/pl-deploy /tmp/bigtext.lisp --name "$CI_ENVIRONMENT_NAME" --open
-      --title "$PL_TITLE" --blurb "$PL_BLURB"
+      --title "$DEPLOY_TITLE" --blurb "$DEPLOY_BLURB"
   artifacts:
     paths:
       - bigtext.lisp
