@@ -75,7 +75,7 @@
   "<svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M18 6L6 18M6 6l12 12'/></svg>")
 
 (defparameter *bt-svg-favicon-data-uri*
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2319539e'/%3E%3Ctext x='32' y='46' text-anchor='middle' font-family='system-ui,Arial,sans-serif' font-size='38' font-weight='800' fill='%23ffffff'%3EBT%3C/text%3E%3C/svg%3E")
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2319539e'/%3E%3Crect x='2' y='2' width='60' height='60' rx='12' fill='none' stroke='%232b6cb8' stroke-width='2'/%3E%3Cpath fill='%23ffffff' fill-rule='evenodd' d='M9 14L22 14C27.5 14 30 17 30 22.5C30 26.5 28 29 25.5 30.5C28.5 32 31 35 31 40C31 46 28 50 22 50L9 50ZM15.5 20L15.5 28L21 28C23 28 24 26.5 24 24C24 21.5 23 20 21 20ZM15.5 34L15.5 44L21.5 44C23.8 44 25 42.3 25 39C25 35.8 23.8 34 21.5 34Z'/%3E%3Cpath fill='%23ffffff' d='M33 14L55 14L55 20.5L47.2 20.5L47.2 50L40.8 50L40.8 20.5L33 20.5Z'/%3E%3C/svg%3E")
 
 ;;; ---------------- CSS Stylesheet ----------------
 
