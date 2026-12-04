@@ -18,17 +18,16 @@
 (in-package :bigtext)
 
 (defun bt-head-content ()
-  "Head metadata: viewport, home-screen hints, theme color and an inline SVG icon (no external
-fetches).  A deployment's home-screen title, touch icon and manifest come from the lab's head."
-  (format nil
-          "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content\" />~
-<meta name=\"apple-mobile-web-app-capable\" content=\"yes\" />~
-<meta name=\"mobile-web-app-capable\" content=\"yes\" />~
-<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\" />~
-<meta name=\"theme-color\" content=\"#ffffff\" id=\"bt-theme-color\" />~
-<link rel=\"icon\" type=\"image/svg+xml\" href=\"~a\" />~
-<style>#demo-busy-overlay{display:none !important}</style>"
-          *bt-svg-favicon-data-uri*))
+  "Head metadata: viewport, home-screen hints and theme color (no external fetches).  The page's
+inline SVG icon comes from app's favicon-type and favicon-path slots; a deployment's home-screen
+title, touch icon and manifest come from the lab's head."
+  (concatenate 'string
+               "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content\" />"
+               "<meta name=\"apple-mobile-web-app-capable\" content=\"yes\" />"
+               "<meta name=\"mobile-web-app-capable\" content=\"yes\" />"
+               "<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black-translucent\" />"
+               "<meta name=\"theme-color\" content=\"#ffffff\" id=\"bt-theme-color\" />"
+               "<style>#demo-busy-overlay{display:none !important}</style>"))
 
 (defun bt-drop-viewport-metas (html)
   "HTML without its <meta name=viewport> tags: the base page's head carries one, and BigText's
@@ -45,6 +44,8 @@ own (bt-head-content) must be the only one."
 (define-object app (prompt-lab:web-app)
   :input-slots
   ((title "BigText")
+   (favicon-type "image/svg+xml")
+   (favicon-path *bt-svg-favicon-data-uri*)
    (objects nil))
   :computed-slots
   ((use-tailwind? nil)
@@ -55,7 +56,6 @@ own (bt-head-content) must be the only one."
    (use-jquery? nil)
    (use-anyresize? nil)
    (use-ajax? nil)
-   (include-default-favicon? nil)
    ;; the lab's head first (the AGPL source offer, a deployment's manifest
    ;; and icons, the demos stylesheet, the form script), as biritch does
    (additional-header-content
