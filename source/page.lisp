@@ -74,6 +74,9 @@
 (defparameter *bt-svg-close*
   "<svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M18 6L6 18M6 6l12 12'/></svg>")
 
+(defparameter *bt-svg-voice-tune*
+  "<svg viewBox='0 0 24 24' width='20' height='20' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' aria-hidden='true'><path d='M4 14v-4M8 17V7M12 20V4M16 17V7M20 14v-4'/></svg>")
+
 (defparameter *bt-svg-favicon-data-uri*
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2319539e'/%3E%3Crect x='2' y='2' width='60' height='60' rx='12' fill='none' stroke='%232b6cb8' stroke-width='2'/%3E%3Cpath fill='%23ffffff' fill-rule='evenodd' d='M9 14L22 14C27.5 14 30 17 30 22.5C30 26.5 28 29 25.5 30.5C28.5 32 31 35 31 40C31 46 28 50 22 50L9 50ZM15.5 20L15.5 28L21 28C23 28 24 26.5 24 24C24 21.5 23 20 21 20ZM15.5 34L15.5 44L21.5 44C23.8 44 25 42.3 25 39C25 35.8 23.8 34 21.5 34Z'/%3E%3Cpath fill='%23ffffff' d='M33 14L55 14L55 20.5L47.2 20.5L47.2 50L40.8 50L40.8 20.5L33 20.5Z'/%3E%3C/svg%3E")
 
@@ -99,15 +102,23 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #bt-root[data-overlay='pixel'] .bt-overlay{display:block;background-image:linear-gradient(rgba(0,0,0,0.22) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,0.22) 1px,transparent 1px);background-size:4px 4px}
 #bt-root[data-overlay='pixel-light'] .bt-overlay{display:block;background-image:linear-gradient(rgba(27,42,6,0.09) 1px,transparent 1px),linear-gradient(90deg,rgba(27,42,6,0.09) 1px,transparent 1px);background-size:4px 4px}
 
-/* Bottom 6-Icon Toolbar */
-#bt-toolbar{position:relative;z-index:10;flex:0 0 auto;width:100%;display:flex;align-items:center;justify-content:space-around;gap:4px;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bt-bar-bg,rgba(255,255,255,0.96));border-top:1px solid var(--bt-bar-border,rgba(0,0,0,0.06))}
-.bt-tbtn{appearance:none;border:none;background:transparent;color:var(--bt-bar-fg,#19539e);width:48px;height:48px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .1s ease,background .15s ease,opacity .15s ease;-webkit-tap-highlight-color:transparent}
+/* Bottom Toolbar */
+#bt-toolbar{position:relative;z-index:10;flex:0 0 auto;width:100%;display:flex;align-items:center;justify-content:space-around;gap:4px;padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bt-bar-bg,rgba(255,255,255,0.96));border-top:1px solid var(--bt-bar-border,rgba(0,0,0,0.06))}
+.bt-tbtn{appearance:none;border:none;background:transparent;color:var(--bt-bar-fg,#19539e);min-width:44px;width:46px;height:46px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .1s ease,background .15s ease,opacity .15s ease;-webkit-tap-highlight-color:transparent}
+@media(min-width:480px){.bt-tbtn{width:48px;height:48px}}
 .bt-tbtn:hover{background:rgba(127,127,127,0.12)}
 .bt-tbtn:active{transform:scale(0.91)}
-.bt-tbtn:focus-visible{outline:2.5px solid #2563eb;outline-offset:2px}
+.bt-tbtn:focus-visible,.bt-vpill:focus-visible{outline:2.5px solid #2563eb;outline-offset:2px}
 .bt-tbtn.bt-speaking{background:rgba(25,83,158,0.16);animation:bt-pulse 1.1s ease-in-out infinite}
 @keyframes bt-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
-#bt-btn-display{width:50px;height:50px;border-radius:999px;background:#19539e;color:#ffffff;box-shadow:0 3px 12px rgba(25,83,158,0.34)}
+.bt-speak-group{display:inline-flex;align-items:center;gap:4px}
+.bt-vpill{appearance:none;border:1px solid rgba(127,127,127,0.22);background:rgba(127,127,127,0.08);color:var(--bt-bar-fg,#19539e);min-width:44px;height:44px;padding:0 10px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap;transition:transform .1s ease,background .15s ease,border-color .15s ease;-webkit-tap-highlight-color:transparent}
+.bt-vpill:hover{background:rgba(127,127,127,0.16)}
+.bt-vpill:active{transform:scale(0.94)}
+#bt-voice-pill-label{display:none}
+@media(min-width:480px){#bt-voice-pill-label{display:inline}}
+#bt-btn-display{width:48px;height:48px;border-radius:999px;background:#19539e;color:#ffffff;box-shadow:0 3px 12px rgba(25,83,158,0.34)}
+@media(min-width:480px){#bt-btn-display{width:50px;height:50px}}
 #bt-root[data-dark='true'] #bt-btn-display{background:#2563eb;box-shadow:0 3px 14px rgba(37,99,235,0.45)}
 #bt-btn-display:hover{filter:brightness(1.08)}
 
@@ -159,7 +170,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 .bt-sheet-head{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding:14px 48px 12px;border-bottom:1px solid #f1f5f9}
 .bt-sheet-handle{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:36px;height:4px;border-radius:999px;background:#d1d5db}
 .bt-sheet-title{margin:8px 0 0;font-size:18px;font-weight:700;color:#111827}
-.bt-sheet-close{position:absolute;right:12px;top:14px;appearance:none;border:none;background:#f3f4f6;color:#374151;width:34px;height:34px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.bt-sheet-close{position:absolute;right:10px;top:10px;appearance:none;border:none;background:#f3f4f6;color:#374151;width:44px;height:44px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .bt-sheet-close:hover{background:#e5e7eb}
 .bt-sheet-body{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:14px 18px calc(22px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
 
@@ -183,11 +194,34 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 .bt-slabel{font-size:15.5px;font-weight:600;color:#111827;display:flex;align-items:center;gap:10px}
 .bt-slabel svg{color:#1f2937;flex-shrink:0}
 .bt-sdesc{font-size:13px;color:#6b7280;line-height:1.4;margin:2px 0 0}
-.bt-select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #d1d5db;background:#f9fafb;color:#111827;font-size:14.5px;font-family:inherit}
-.bt-rate-row{display:flex;align-items:center;gap:10px;font-size:13.5px;color:#374151}
-.bt-rate-row input[type=range]{flex:1;accent-color:#19539e}
-.bt-chip-btn{appearance:none;border:1px solid #d1d5db;background:#ffffff;color:#19539e;font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;cursor:pointer}
+.bt-select{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid #d1d5db;background:#f9fafb;color:#111827;font-size:16px;font-family:inherit}
+.bt-rate-row{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;color:#374151}
+.bt-rate-lbl{min-width:46px;font-weight:600;color:#111827}
+.bt-rate-val{min-width:46px;text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:#19539e}
+.bt-rate-row input[type=range]{flex:1;height:44px;margin:0;accent-color:#19539e;cursor:pointer}
+.bt-chip-btn{appearance:none;border:1px solid #d1d5db;background:#ffffff;color:#19539e;min-height:44px;font-size:14px;font-weight:600;padding:8px 16px;border-radius:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .bt-chip-btn:hover{background:#eff6ff;border-color:#93c5fd}
+.bt-tone-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bt-tone-badge{font-size:12.5px;font-weight:700;color:#19539e;background:#eff6ff;border:1px solid #dbeafe;padding:3px 10px;border-radius:999px}
+.bt-tone-badge.bt-custom{color:#4b5563;background:#f3f4f6;border-color:#e5e7eb}
+.bt-tone-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:520px){.bt-tone-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bt-tone-btn{appearance:none;min-height:44px;padding:6px 10px;border-radius:12px;border:1.5px solid #e5e7eb;background:#f9fafb;color:#111827;font-family:inherit;font-size:13.5px;font-weight:600;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;text-align:left;cursor:pointer;transition:border-color .15s ease,background .15s ease,transform .1s ease}
+.bt-tone-btn:hover{background:#f3f4f6;border-color:#cbd5e1}
+.bt-tone-btn:active{transform:scale(0.97)}
+.bt-tone-btn.bt-selected{border-color:#19539e;background:#eff6ff;color:#19539e;box-shadow:0 0 0 1px rgba(25,83,158,0.18)}
+.bt-tone-sub{font-size:11.5px;font-weight:500;color:#6b7280}
+.bt-tone-btn.bt-selected .bt-tone-sub{color:#2563eb}
+.bt-online-btn{appearance:none;width:100%;min-height:44px;padding:10px 14px;border-radius:12px;border:1px solid #93c5fd;background:#eff6ff;color:#19539e;font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer;text-align:center}
+.bt-online-btn:hover{background:#dbeafe}
+#bt-sheet-voice .bt-srow-col,#bt-sheet-voice .bt-srow{padding:10px 0}
+.bt-voice-actions{display:flex;gap:10px;padding-top:8px}
+.bt-voice-actions .bt-primary-btn{margin-bottom:0;min-height:44px;flex:1}
+.bt-voice-actions .bt-chip-btn{flex:1}
+.bt-voice-summary-btn{appearance:none;width:100%;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid #e5e7eb;background:#f8fafc;color:#111827;font-family:inherit;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:left}
+.bt-voice-summary-btn:hover{background:#eff6ff;border-color:#bfdbfe}
+.bt-voice-summary-sub{font-size:13px;color:#6b7280;margin-top:2px}
+.bt-voice-summary-cta{font-size:13.5px;font-weight:700;color:#19539e;flex-shrink:0}
 
 /* Toggle Switch */
 .bt-switch{position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0}
@@ -600,7 +634,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
      (ps:var st-focus-after-clear (eql (bt-ls-get "bt-focus-clear" "0") "1"))
      (ps:var st-flip-180 (eql (bt-ls-get "bt-flip-180" "0") "1"))
      (ps:var st-voice-uri (bt-ls-get "bt-voice-uri" ""))
+     (ps:var st-tone (bt-ls-get "bt-tone" "natural"))
+     (ps:var st-pitch (or (parse-float (bt-ls-get "bt-pitch" "1.0")) 1.0))
      (ps:var st-rate (or (parse-float (bt-ls-get "bt-rate" "1.0")) 1.0))
+     (ps:var st-chime (eql (bt-ls-get "bt-chime" "0") "1"))
 
      (ps:var disp-open nil)
      (ps:var disp-mode "fit")
@@ -616,6 +653,13 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
      (ps:var undo-text nil)
      (ps:var toast-tmr nil)
      (ps:var speaking? nil)
+     (ps:var active-utterance nil)
+     (ps:var speak-gen 0)
+     (ps:var speak-keepalive nil)
+     (ps:var speak-saw-active nil)
+     (ps:var voice-refresh-tmr nil)
+     (ps:var pending-speak-text nil)
+     (ps:var chime-ctx nil)
      (ps:var theme-meta (or (aref window "BT_THEMES") (ps:create)))
 
      (ps:var el-root (bt-by-id "bt-root"))
@@ -854,12 +898,62 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
                    (ps:chain row (append-child b-pin))
                    (ps:chain recent-box (append-child row))))))))
 
-     ;; -------- Web Speech API --------
+     ;; -------- Web Speech API, Voices & Tones --------
      ;; Only a voice with localService true speaks on this device; the others
      ;; (Chrome's "Google ..." voices among them) send the text to their
-     ;; provider.  So BigText speaks with an on-device voice unless the user
-     ;; picks an online one, which the list labels as such.
+     ;; provider.  So BigText prefers on-device voices unless the user picks
+     ;; an online one, which the list groups and labels clearly.
+     (ps:var tone-presets
+       (ps:create
+        :natural  (ps:create :label "Natural"  :pitch 1.00 :rate 1.00)
+        :warm     (ps:create :label "Warm"     :pitch 0.78 :rate 0.92)
+        :bright   (ps:create :label "Bright"   :pitch 1.18 :rate 1.05)
+        :calm     (ps:create :label "Calm"     :pitch 0.90 :rate 0.80)
+        :announce (ps:create :label "Announce" :pitch 1.02 :rate 0.90)
+        :lively   (ps:create :label "Lively"   :pitch 1.28 :rate 1.12)))
+
+     (defun clamp-speech-num (v lo hi fallback)
+       (let ((n (parse-float v)))
+         (if (ps:chain -number (is-finite n))
+             (ps:chain -math (max lo (ps:chain -math (min hi n))))
+             fallback)))
+
+     (setf st-pitch (clamp-speech-num st-pitch 0.5 2.0 1.0)
+           st-rate (clamp-speech-num st-rate 0.5 2.0 1.0))
+     (when (and (not (eql st-tone "custom")) (not (aref tone-presets st-tone)))
+       (setf st-tone "natural"))
+
+     (defun format-pitch (n)
+       (ps:chain (clamp-speech-num n 0.5 2.0 1.0) (to-fixed 2)))
+
+     (defun format-rate (n)
+       (let ((s (ps:chain (clamp-speech-num n 0.5 2.0 1.0) (to-fixed 2))))
+         (+ (if (eql (ps:chain s (slice -1)) "0")
+                (ps:chain s (slice 0 -1))
+                s)
+            "×")))
+
+     (defun tone-label (id)
+       (let ((p (aref tone-presets id)))
+         (if p (ps:@ p label) "Custom")))
+
      (defun local-voice-p (v) (eql (ps:@ v local-service) t))
+
+     (defun lang-of (s) (aref (ps:chain (or s "") (to-lower-case) (split "-")) 0))
+
+     (defun voice-sort-list (arr)
+       (let ((lang (lang-of (ps:@ navigator language)))
+             (copy (ps:chain arr (slice))))
+         (ps:chain copy
+           (sort (lambda (a b)
+                   (let ((am (and (> (ps:@ lang length) 0) (eql (lang-of (ps:@ a lang)) lang)))
+                         (bm (and (> (ps:@ lang length) 0) (eql (lang-of (ps:@ b lang)) lang))))
+                     (cond ((and am (not bm)) -1)
+                           ((and bm (not am)) 1)
+                           ((and (ps:@ a default) (not (ps:@ b default))) -1)
+                           ((and (ps:@ b default) (not (ps:@ a default))) 1)
+                           (t (ps:chain (or (ps:@ a name) "")
+                                        (locale-compare (or (ps:@ b name) "")))))))))))
 
      (defun voice-option (v online?)
        (let ((opt (ps:chain document (create-element "option"))))
@@ -870,54 +964,122 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
            (setf (ps:@ opt selected) t))
          opt))
 
+     ;; The voice to speak with: the one picked by the user, else an on-device
+     ;; one (the default, else one in the browser's language, else the first),
+     ;; else nil -- never an online voice the user did not pick.
+     (defun speech-voice ()
+       (if (not (ps:@ window speech-synthesis))
+           nil
+           (let ((vs (ps:chain window speech-synthesis (get-voices)))
+                 (lang (lang-of (ps:@ navigator language)))
+                 (picked nil) (fallback nil) (same-lang nil) (first-local nil))
+             (dotimes (i (ps:@ vs length))
+               (let ((v (aref vs i)))
+                 (cond ((and st-voice-uri (> (ps:@ st-voice-uri length) 0)
+                             (eql (ps:@ v voice-u-r-i) st-voice-uri))
+                        (setf picked v))
+                       ((local-voice-p v)
+                        (unless first-local (setf first-local v))
+                        (when (and (ps:@ v default) (not fallback)) (setf fallback v))
+                        (when (and (not same-lang) (eql (lang-of (ps:@ v lang)) lang))
+                          (setf same-lang v))))))
+             (or picked fallback same-lang first-local))))
+
+     (defun best-online-voice ()
+       (when (ps:@ window speech-synthesis)
+         (let* ((vs (ps:chain window speech-synthesis (get-voices)))
+                (online (voice-sort-list (ps:chain vs (filter (lambda (v) (not (local-voice-p v))))))))
+           (when (> (ps:@ online length) 0) (aref online 0)))))
+
+     (defun update-voice-summary ()
+       (let ((lbl (bt-by-id "bt-settings-voice-summary"))
+             (v (speech-voice))
+             (tname (tone-label st-tone)))
+         (when lbl
+           (let ((vname (cond (v (+ (ps:@ v name) (if (local-voice-p v) "" " (online)")))
+                              ((and (ps:@ window speech-synthesis)
+                                    (> (ps:@ (ps:chain window speech-synthesis (get-voices)) length) 0))
+                               "Pick online voice")
+                              (t "System default"))))
+             (setf (ps:@ lbl text-content) (+ vname " · " tname " (" (format-rate st-rate) ")"))))))
+
+     (defun sync-tone-ui ()
+       (let ((btns (ps:chain document (query-selector-all ".bt-tone-btn")))
+             (badge (bt-by-id "bt-tone-badge"))
+             (pill-lbl (bt-by-id "bt-voice-pill-label"))
+             (rng-p (bt-by-id "bt-pitch-range"))
+             (lbl-p (bt-by-id "bt-pitch-val"))
+             (rng-r (bt-by-id "bt-rate-range"))
+             (lbl-r (bt-by-id "bt-rate-val"))
+             (tname (tone-label st-tone)))
+         (dotimes (i (ps:@ btns length))
+           (let ((b (aref btns i)))
+             (ps:chain b class-list (toggle "bt-selected"
+                                            (eql (ps:chain b (get-attribute "data-tone")) st-tone)))))
+         (when badge
+           (setf (ps:@ badge text-content) tname)
+           (ps:chain badge class-list (toggle "bt-custom" (eql st-tone "custom"))))
+         (when pill-lbl
+           (setf (ps:@ pill-lbl text-content) tname))
+         (when rng-p (setf (ps:@ rng-p value) (format-pitch st-pitch)))
+         (when lbl-p (setf (ps:@ lbl-p text-content) (format-pitch st-pitch)))
+         (when rng-r (setf (ps:@ rng-r value) (ps:chain st-rate (to-fixed 2))))
+         (when lbl-r (setf (ps:@ lbl-r text-content) (format-rate st-rate)))
+         (update-voice-summary)))
+
      (defun populate-voices ()
        (let ((sel (bt-by-id "bt-voice-select"))
-             (note (bt-by-id "bt-voice-note")))
+             (note (bt-by-id "bt-voice-note"))
+             (online-btn (bt-by-id "bt-btn-use-online")))
          (when (and sel (ps:@ window speech-synthesis))
            (let* ((voices (ps:chain window speech-synthesis (get-voices)))
-                  (local (ps:chain voices (filter local-voice-p)))
-                  (online (ps:chain voices (filter (lambda (v) (not (local-voice-p v)))))))
+                  (local (voice-sort-list (ps:chain voices (filter local-voice-p))))
+                  (online (voice-sort-list (ps:chain voices (filter (lambda (v) (not (local-voice-p v))))))))
              (setf (ps:@ sel inner-h-t-m-l) "")
              (let ((def-opt (ps:chain document (create-element "option"))))
                (setf (ps:@ def-opt value) ""
                      (ps:@ def-opt text-content)
-                     (if (> (ps:@ local length) 0) "Default on-device voice" "No on-device voice"))
+                     (cond ((> (ps:@ local length) 0) "Default on-device voice")
+                           ((> (ps:@ online length) 0) "Choose an online voice below...")
+                           (t "Default system voice")))
                (ps:chain sel (append-child def-opt)))
-             (dotimes (i (ps:@ local length))
-               (ps:chain sel (append-child (voice-option (aref local i) nil))))
+             (when (> (ps:@ local length) 0)
+               (let ((lgrp (ps:chain document (create-element "optgroup"))))
+                 (setf (ps:@ lgrp label) "On-device voices")
+                 (dotimes (i (ps:@ local length))
+                   (ps:chain lgrp (append-child (voice-option (aref local i) nil))))
+                 (ps:chain sel (append-child lgrp))))
              (when (> (ps:@ online length) 0)
                (let ((grp (ps:chain document (create-element "optgroup"))))
-                 (setf (ps:@ grp label) "Online voices: these send your text to the voice provider")
+                 (setf (ps:@ grp label) "Online voices (sends text to provider)")
                  (dotimes (i (ps:@ online length))
                    (ps:chain grp (append-child (voice-option (aref online i) t))))
                  (ps:chain sel (append-child grp))))
+             (when (and st-voice-uri (> (ps:@ st-voice-uri length) 0))
+               (setf (ps:@ sel value) st-voice-uri))
              (when note
                (setf (ps:@ note text-content)
-                     (cond ((eql (ps:@ voices length) 0) "No voices are available in this browser yet.")
+                     (cond ((eql (ps:@ voices length) 0)
+                            "No voice list reported yet. Speak uses your device's default voice.")
                            ((eql (ps:@ local length) 0)
-                            "This browser has no on-device voice. To use speech, pick an online voice; it sends the spoken text to its provider.")
-                           (t "Speech uses an on-device voice unless you pick an online one."))))))))
+                            "This browser has no on-device voice. Pick an online voice below to speak; it sends the spoken text to its provider.")
+                           (t "Speech uses an on-device voice unless you pick an online one, which sends the spoken text to its provider."))))
+             (when online-btn
+               (let ((best-on (best-online-voice))
+                     (picked? (and st-voice-uri (> (ps:@ st-voice-uri length) 0) (speech-voice))))
+                 (if (and (eql (ps:@ local length) 0) (> (ps:@ online length) 0) (not picked?) best-on)
+                     (setf (ps:@ online-btn text-content) (+ "Use " (ps:@ best-on name) " & Speak")
+                           (ps:@ online-btn style display) "block")
+                     (setf (ps:@ online-btn style display) "none"))))
+             (update-voice-summary)))))
 
-     (defun lang-of (s) (aref (ps:chain (or s "") (to-lower-case) (split "-")) 0))
-
-     ;; The voice to speak with: the one picked in Settings, else an on-device
-     ;; one (the default, else one in the browser's language, else the first),
-     ;; else nil -- never an online voice the user did not pick.
-     (defun speech-voice ()
-       (let ((vs (ps:chain window speech-synthesis (get-voices)))
-             (lang (lang-of (ps:@ navigator language)))
-             (picked nil) (fallback nil) (same-lang nil) (first-local nil))
-         (dotimes (i (ps:@ vs length))
-           (let ((v (aref vs i)))
-             (cond ((and st-voice-uri (> (ps:@ st-voice-uri length) 0)
-                         (eql (ps:@ v voice-u-r-i) st-voice-uri))
-                    (setf picked v))
-                   ((local-voice-p v)
-                    (unless first-local (setf first-local v))
-                    (when (and (ps:@ v default) (not fallback)) (setf fallback v))
-                    (when (and (not same-lang) (eql (lang-of (ps:@ v lang)) lang))
-                      (setf same-lang v))))))
-         (or picked fallback same-lang first-local)))
+     (defun schedule-voice-refresh ()
+       (when voice-refresh-tmr (clear-timeout voice-refresh-tmr))
+       (setf voice-refresh-tmr
+             (set-timeout (lambda ()
+                            (setf voice-refresh-tmr nil)
+                            (populate-voices))
+                          350)))
 
      (defun set-speaking-ui (on?)
        (setf speaking? on?)
@@ -927,44 +1089,168 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
                (ps:chain b class-list (add "bt-speaking"))
                (ps:chain b class-list (remove "bt-speaking"))))))
 
+     (defun stop-speech-keepalive ()
+       (when speak-keepalive
+         (clear-interval speak-keepalive)
+         (setf speak-keepalive nil)))
+
+     (defun cancel-speech ()
+       (incf speak-gen)
+       (stop-speech-keepalive)
+       (setf active-utterance nil
+             speak-saw-active nil)
+       (when (ps:@ window speech-synthesis)
+         (let ((synth (ps:@ window speech-synthesis)))
+           (when (or (ps:@ synth speaking) (ps:@ synth pending))
+             (ps:chain synth (cancel)))))
+       (set-speaking-ui nil))
+
+     (defun start-speech-keepalive (gen)
+       (stop-speech-keepalive)
+       (setf speak-keepalive
+             (set-interval
+              (lambda ()
+                (let ((synth (ps:@ window speech-synthesis)))
+                  (cond ((or (not (eql gen speak-gen)) (not synth))
+                         (stop-speech-keepalive))
+                        ((and (ps:@ synth speaking) (not (ps:@ synth paused)))
+                         (setf speak-saw-active t)
+                         (ps:chain synth (resume)))
+                        ((and speak-saw-active (not (ps:@ synth speaking)) (not (ps:@ synth pending)))
+                         (stop-speech-keepalive)
+                         (setf active-utterance nil
+                               speak-saw-active nil)
+                         (set-speaking-ui nil)))))
+              5000)))
+
+     (defun play-speech-chime ()
+       (ps:try
+        (let ((ac (or (ps:@ window -audio-context) (ps:@ window webkit-audio-context))))
+          (when ac
+            (unless chime-ctx
+              (setf chime-ctx (ps:new (ac))))
+            (when (eql (ps:@ chime-ctx state) "suspended")
+              (let ((res (ps:chain chime-ctx (resume))))
+                (when (and res (ps:@ res catch))
+                  (ps:chain res (catch (lambda () nil))))))
+            (let ((now (ps:@ chime-ctx current-time)))
+              (defun chime-note (freq offset dur)
+                (let ((osc (ps:chain chime-ctx (create-oscillator)))
+                      (gain (ps:chain chime-ctx (create-gain)))
+                      (t0 (+ now offset)))
+                  (setf (ps:@ osc type) "sine"
+                        (ps:@ osc frequency value) freq)
+                  (ps:chain gain gain (set-value-at-time 0.001 t0))
+                  (ps:chain gain gain (exponential-ramp-to-value-at-time 0.11 (+ t0 0.02)))
+                  (ps:chain gain gain (exponential-ramp-to-value-at-time 0.001 (+ t0 dur)))
+                  (ps:chain osc (connect gain))
+                  (ps:chain gain (connect (ps:@ chime-ctx destination)))
+                  (ps:chain osc (start t0))
+                  (ps:chain osc (stop (+ t0 dur 0.02)))))
+              (chime-note 523.25 0.0 0.11)
+              (chime-note 783.99 0.08 0.16))))
+        (:catch (e) nil)))
+
+     (defun open-voice-sheet ()
+       (populate-voices)
+       (sync-tone-ui)
+       (open-sheet "bt-sheet-voice"))
+
+     (defun preview-speech-text ()
+       (let ((cur (ps:chain (or (ps:@ el-input value) "") (trim))))
+         (if (> (ps:@ cur length) 0) cur "Hello from BigText.")))
+
+     (defun apply-tone (id preview?)
+       (let ((p (aref tone-presets id)))
+         (when p
+           (setf st-tone id
+                 st-pitch (ps:@ p pitch)
+                 st-rate (ps:@ p rate))
+           (bt-ls-set "bt-tone" st-tone)
+           (bt-ls-set "bt-pitch" (format-pitch st-pitch))
+           (bt-ls-set "bt-rate" (ps:chain st-rate (to-fixed 2)))
+           (sync-tone-ui)
+           (when preview?
+             (speak-text (preview-speech-text))))))
+
      (defun speak-text (override-text)
        (let ((txt (ps:chain (or override-text (ps:@ el-input value) "") (trim))))
          (unless (ps:@ window speech-synthesis)
            (show-toast "Speech is not supported in this browser" nil nil 2600)
            (return-from speak-text nil))
          (when (and speaking? (not override-text))
-           (ps:chain window speech-synthesis (cancel))
-           (set-speaking-ui nil)
+           (cancel-speech)
            (return-from speak-text nil))
          (when (eql (ps:@ txt length) 0)
            (show-toast "Type something to speak" nil nil 2000)
            (return-from speak-text nil))
-         (let ((voice (speech-voice)))
-           (unless voice
-             (show-toast (if (eql (ps:@ (ps:chain window speech-synthesis (get-voices)) length) 0)
-                             "No voices yet. Try again in a moment."
-                             "No on-device voice here. Pick an online voice in Settings to speak.")
-                         nil nil 3600)
+         (let* ((synth (ps:@ window speech-synthesis))
+                (voices (ps:chain synth (get-voices)))
+                (voice (speech-voice)))
+           (when (and (> (ps:@ voices length) 0) (not voice))
+             (setf pending-speak-text txt)
+             (let ((vs (bt-by-id "bt-sheet-voice")))
+               (if (and vs (ps:chain vs class-list (contains "bt-open")))
+                   (progn
+                     (populate-voices)
+                     (show-toast "Pick an online voice to speak" nil nil 2600))
+                   (open-voice-sheet)))
              (return-from speak-text nil))
-         (ps:try
-          (progn
-            (ps:chain window speech-synthesis (cancel))
-            (let ((u (ps:new (-speech-synthesis-utterance txt))))
-              (setf (ps:@ u rate) st-rate
-                    (ps:@ u voice) voice
-                    (ps:@ u lang) (ps:@ voice lang))
-              (setf (ps:@ u onstart) (lambda () (set-speaking-ui t))
-                    (ps:@ u onerror) (lambda () (set-speaking-ui nil))
-                    (ps:@ u onend)
-                    (lambda ()
-                      (set-speaking-ui nil)
-                      (when (and (not override-text) st-clear-after-speech)
-                        (clear-canvas t))))
-              (set-speaking-ui t)
-              (ps:chain window speech-synthesis (speak u))))
-          (:catch (e)
-            (set-speaking-ui nil)
-            (show-toast "Unable to start speech" nil nil 2200))))))
+           (setf pending-speak-text nil)
+           (ps:try
+            (progn
+              (incf speak-gen)
+              (stop-speech-keepalive)
+              (setf speak-saw-active nil)
+              (when (or (ps:@ synth speaking) (ps:@ synth pending))
+                (ps:chain synth (cancel)))
+              (when (ps:@ synth paused)
+                (ps:chain synth (resume)))
+              (let ((gen speak-gen)
+                    (u (ps:new (-speech-synthesis-utterance txt))))
+                (setf (ps:@ u rate) st-rate
+                      (ps:@ u pitch) st-pitch)
+                (if voice
+                    (setf (ps:@ u voice) voice
+                          (ps:@ u lang) (or (ps:@ voice lang) (ps:@ navigator language) "en-US"))
+                    (progn
+                      (setf (ps:@ u lang) (or (ps:@ navigator language) "en-US"))
+                      (schedule-voice-refresh)))
+                (setf active-utterance u)
+                (setf (ps:@ u onstart)
+                      (lambda ()
+                        (when (eql gen speak-gen)
+                          (setf speak-saw-active t)
+                          (set-speaking-ui t)))
+                      (ps:@ u onerror)
+                      (lambda (e)
+                        (when (eql gen speak-gen)
+                          (stop-speech-keepalive)
+                          (when (eql active-utterance u) (setf active-utterance nil))
+                          (setf speak-saw-active nil)
+                          (set-speaking-ui nil)
+                          (let ((err (and e (ps:@ e error))))
+                            (unless (or (eql err "canceled") (eql err "interrupted"))
+                              (show-toast (if err (+ "Speech failed: " err) "Speech failed") nil nil 3000)))))
+                      (ps:@ u onend)
+                      (lambda ()
+                        (when (eql gen speak-gen)
+                          (stop-speech-keepalive)
+                          (when (eql active-utterance u) (setf active-utterance nil))
+                          (setf speak-saw-active nil)
+                          (set-speaking-ui nil)
+                          (when (and (not override-text) st-clear-after-speech)
+                            (clear-canvas t)))))
+                (set-speaking-ui t)
+                (when st-chime (play-speech-chime))
+                (start-speech-keepalive gen)
+                (ps:chain synth (speak u))))
+            (:catch (e)
+              (stop-speech-keepalive)
+              (setf active-utterance nil
+                    speak-saw-active nil)
+              (set-speaking-ui nil)
+              (show-toast "Unable to start speech" nil nil 2200))))))
 
      ;; -------- Clear Canvas with Undo --------
      (defun clear-canvas (from-speech?)
@@ -1234,13 +1520,15 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 
      ;; Toolbar buttons
      (ps:chain (bt-by-id "bt-btn-settings") (add-event-listener "click"
-       (lambda () (populate-voices) (open-sheet "bt-sheet-settings"))))
+       (lambda () (update-voice-summary) (open-sheet "bt-sheet-settings"))))
      (ps:chain (bt-by-id "bt-btn-themes") (add-event-listener "click"
        (lambda () (open-sheet "bt-sheet-themes"))))
      (ps:chain (bt-by-id "bt-btn-clear") (add-event-listener "click"
        (lambda () (clear-canvas nil))))
      (ps:chain (bt-by-id "bt-btn-speak") (add-event-listener "click"
        (lambda () (speak-text nil))))
+     (when (bt-by-id "bt-btn-voice")
+       (ps:chain (bt-by-id "bt-btn-voice") (add-event-listener "click" open-voice-sheet)))
      (ps:chain (bt-by-id "bt-btn-saved") (add-event-listener "click"
        (lambda () (render-saved-sheet) (open-sheet "bt-sheet-saved"))))
      (ps:chain (bt-by-id "bt-btn-display") (add-event-listener "click"
@@ -1268,13 +1556,21 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
      (ps:chain (bt-by-id "bt-save-current-btn") (add-event-listener "click"
        (lambda () (save-phrase (ps:@ el-input value)))))
 
-     ;; Settings controls
+     ;; Settings & Voice/Tone controls
+     (defun make-tone-fn (tid)
+       (lambda () (apply-tone tid t)))
+
      (let ((cb-cs (bt-by-id "bt-opt-clear-speech"))
            (cb-fc (bt-by-id "bt-opt-focus-clear"))
            (cb-fl (bt-by-id "bt-opt-flip-180"))
+           (cb-chime (bt-by-id "bt-opt-chime"))
            (sel-v (bt-by-id "bt-voice-select"))
+           (rng-p (bt-by-id "bt-pitch-range"))
            (rng-r (bt-by-id "bt-rate-range"))
-           (lbl-r (bt-by-id "bt-rate-val")))
+           (tbtns (ps:chain document (query-selector-all ".bt-tone-btn")))
+           (btn-sv (bt-by-id "bt-settings-voice-btn"))
+           (btn-on (bt-by-id "bt-btn-use-online"))
+           (btn-sp (bt-by-id "bt-btn-speak-sheet")))
        (when cb-cs
          (setf (ps:@ cb-cs checked) st-clear-after-speech)
          (ps:chain cb-cs (add-event-listener "change"
@@ -1294,22 +1590,65 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
              (setf st-flip-180 (ps:@ cb-fl checked))
              (bt-ls-set "bt-flip-180" (if st-flip-180 "1" "0"))
              (sync-flip-ui)))))
+       (when cb-chime
+         (setf (ps:@ cb-chime checked) st-chime)
+         (ps:chain cb-chime (add-event-listener "change"
+           (lambda ()
+             (setf st-chime (ps:@ cb-chime checked))
+             (bt-ls-set "bt-chime" (if st-chime "1" "0"))))))
+       (when btn-sv
+         (ps:chain btn-sv (add-event-listener "click" open-voice-sheet)))
        (when sel-v
          (ps:chain sel-v (add-event-listener "change"
            (lambda ()
              (setf st-voice-uri (ps:@ sel-v value))
-             (bt-ls-set "bt-voice-uri" st-voice-uri)))))
+             (bt-ls-set "bt-voice-uri" st-voice-uri)
+             (populate-voices)))))
+       (dotimes (i (ps:@ tbtns length))
+         (let ((btn (aref tbtns i)))
+           (ps:chain btn (add-event-listener "click"
+             (make-tone-fn (ps:chain btn (get-attribute "data-tone")))))))
+       (when rng-p
+         (ps:chain rng-p (add-event-listener "input"
+           (lambda ()
+             (setf st-pitch (clamp-speech-num (ps:@ rng-p value) 0.5 2.0 1.0)
+                   st-tone "custom")
+             (bt-ls-set "bt-pitch" (format-pitch st-pitch))
+             (bt-ls-set "bt-tone" "custom")
+             (sync-tone-ui)))))
        (when rng-r
-         (setf (ps:@ rng-r value) (ps:chain st-rate (to-fixed 1)))
-         (when lbl-r (setf (ps:@ lbl-r text-content) (+ (ps:chain st-rate (to-fixed 1)) "×")))
          (ps:chain rng-r (add-event-listener "input"
            (lambda ()
-             (setf st-rate (or (parse-float (ps:@ rng-r value)) 1.0))
-             (bt-ls-set "bt-rate" (ps:chain st-rate (to-fixed 1)))
-             (when lbl-r (setf (ps:@ lbl-r text-content) (+ (ps:chain st-rate (to-fixed 1)) "×"))))))))
+             (setf st-rate (clamp-speech-num (ps:@ rng-r value) 0.5 2.0 1.0)
+                   st-tone "custom")
+             (bt-ls-set "bt-rate" (ps:chain st-rate (to-fixed 2)))
+             (bt-ls-set "bt-tone" "custom")
+             (sync-tone-ui)))))
+       (when btn-on
+         (ps:chain btn-on (add-event-listener "click"
+           (lambda ()
+             (let ((best-on (best-online-voice)))
+               (when best-on
+                 (setf st-voice-uri (ps:@ best-on voice-u-r-i))
+                 (bt-ls-set "bt-voice-uri" st-voice-uri)
+                 (populate-voices)
+                 (let ((cur (ps:chain (or (ps:@ el-input value) "") (trim)))
+                       (p pending-speak-text))
+                   (setf pending-speak-text nil)
+                   (cond ((and p (> (ps:@ cur length) 0) (eql p cur))
+                          (close-all-sheets)
+                          (speak-text nil))
+                         (p (speak-text p))
+                         (t (speak-text (preview-speech-text)))))))))))
+       (when btn-sp
+         (ps:chain btn-sp (add-event-listener "click"
+           (lambda ()
+             (let ((cur (ps:chain (or (ps:@ el-input value) "") (trim))))
+               (close-all-sheets)
+               (speak-text (if (> (ps:@ cur length) 0) nil "Hello from BigText."))))))))
 
      (ps:chain (bt-by-id "bt-btn-test-voice") (add-event-listener "click"
-       (lambda () (speak-text "Hello from BigText."))))
+       (lambda () (speak-text (preview-speech-text)))))
      (ps:chain (bt-by-id "bt-btn-share-link") (add-event-listener "click" share-app-link))
      (ps:chain (bt-by-id "bt-btn-show-qr") (add-event-listener "click" open-qr-sheet))
      (ps:chain (bt-by-id "bt-qr-copy-btn") (add-event-listener "click" share-app-link))
@@ -1365,12 +1704,19 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 
      ;; Speech voices async load
      (when (ps:@ window speech-synthesis)
-       (setf (ps:@ window speech-synthesis onvoiceschanged) populate-voices)
-       (populate-voices))
+       (let ((synth (ps:@ window speech-synthesis)))
+         (if (ps:@ synth add-event-listener)
+             (ps:chain synth (add-event-listener "voiceschanged" populate-voices))
+             (setf (ps:@ synth onvoiceschanged) populate-voices))
+         (populate-voices)
+         (when (eql (ps:@ (ps:chain synth (get-voices)) length) 0)
+           (set-timeout populate-voices 250)
+           (set-timeout populate-voices 1000))))
 
      ;; Initial state hydration
      (setf (ps:@ el-input value) st-text)
      (apply-theme st-theme)
+     (sync-tone-ui)
      (sync-viewport))))
 
 ;;; ---------------- HTML Shell Builder ----------------
@@ -1419,8 +1765,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
                  (str *bt-svg-palette*))
         (:button :type "button" :id "bt-btn-clear" :class "bt-tbtn" :title "Clear text" :aria-label "Clear text"
                  (str *bt-svg-trash*))
-        (:button :type "button" :id "bt-btn-speak" :class "bt-tbtn" :title "Speak text" :aria-label "Speak text"
-                 (str *bt-svg-speaker*))
+        (:div :class "bt-speak-group"
+          (:button :type "button" :id "bt-btn-speak" :class "bt-tbtn" :title "Speak text" :aria-label "Speak text"
+                   (str *bt-svg-speaker*))
+          (:button :type "button" :id "bt-btn-voice" :class "bt-vpill" :title "Voice and tone" :aria-label "Voice and tone"
+                   (str *bt-svg-voice-tune*)
+                   (:span :id "bt-voice-pill-label" "Natural")))
         (:button :type "button" :id "bt-btn-saved" :class "bt-tbtn" :title "Saved phrases" :aria-label "Saved phrases"
                  (str *bt-svg-save*))
         (:button :type "button" :id "bt-btn-display" :class "bt-tbtn" :title "Fullscreen display" :aria-label "Fullscreen display"
@@ -1483,6 +1833,58 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
             (:div :class "bt-sec-h" "Recent")
             (:div :id "bt-recent-list" :class "bt-plist"))))
 
+      ;; Voice & Tone Bottom Sheet
+      (:div :id "bt-sheet-voice" :class "bt-backdrop" :role "dialog" :aria-modal "true" :aria-label "Voice and tone"
+        (:div :class "bt-sheet"
+          (:div :class "bt-sheet-head"
+            (:div :class "bt-sheet-handle")
+            (:h2 :class "bt-sheet-title" "Voice & Tone")
+            (:button :type "button" :class "bt-sheet-close" :aria-label "Close voice and tone" (str *bt-svg-close*)))
+          (:div :class "bt-sheet-body"
+            (:div :class "bt-srow-col"
+              (:div :class "bt-slabel" (str *bt-svg-speaker*) (:span "Voice"))
+              (:select :id "bt-voice-select" :class "bt-select" :aria-label "Speech voice"
+                (:option :value "" "Default on-device voice"))
+              (:div :id "bt-voice-note" :class "bt-sdesc"
+                    "Speech uses an on-device voice unless you pick an online one, which sends the spoken text to its provider.")
+              (:button :type "button" :id "bt-btn-use-online" :class "bt-online-btn" :style "display:none"
+                       "Use online voice & Speak"))
+            (:div :class "bt-srow-col"
+              (:div :class "bt-tone-head"
+                (:div :class "bt-slabel" (str *bt-svg-voice-tune*) (:span "Tone"))
+                (:span :id "bt-tone-badge" :class "bt-tone-badge" "Natural"))
+              (:div :id "bt-tone-grid" :class "bt-tone-grid"
+                (:button :type "button" :class "bt-tone-btn bt-selected" :data-tone "natural"
+                         (:span "Natural") (:span :class "bt-tone-sub" "1.00 pitch · 1.0×"))
+                (:button :type "button" :class "bt-tone-btn" :data-tone "warm"
+                         (:span "Warm / Deep") (:span :class "bt-tone-sub" "0.78 pitch · 0.92×"))
+                (:button :type "button" :class "bt-tone-btn" :data-tone "bright"
+                         (:span "Bright / Crisp") (:span :class "bt-tone-sub" "1.18 pitch · 1.05×"))
+                (:button :type "button" :class "bt-tone-btn" :data-tone "calm"
+                         (:span "Calm / Slow") (:span :class "bt-tone-sub" "0.90 pitch · 0.8×"))
+                (:button :type "button" :class "bt-tone-btn" :data-tone "announce"
+                         (:span "Announce / Clear") (:span :class "bt-tone-sub" "1.02 pitch · 0.9×"))
+                (:button :type "button" :class "bt-tone-btn" :data-tone "lively"
+                         (:span "Lively / Expressive") (:span :class "bt-tone-sub" "1.28 pitch · 1.12×")))
+              (:div :class "bt-rate-row"
+                (:span :class "bt-rate-lbl" "Pitch")
+                (:input :type "range" :id "bt-pitch-range" :min "0.5" :max "2.0" :step "0.05" :value "1.00" :aria-label "Speech pitch")
+                (:span :id "bt-pitch-val" :class "bt-rate-val" "1.00"))
+              (:div :class "bt-rate-row"
+                (:span :class "bt-rate-lbl" "Speed")
+                (:input :type "range" :id "bt-rate-range" :min "0.5" :max "2.0" :step "0.05" :value "1.00" :aria-label "Speech speed")
+                (:span :id "bt-rate-val" :class "bt-rate-val" "1.0×")))
+            (:div :class "bt-srow"
+              (:div
+                (:div :class "bt-slabel" (:span "Chime before speaking"))
+                (:div :class "bt-sdesc" "Play a gentle attention chime right before speaking."))
+              (:label :class "bt-switch"
+                (:input :type "checkbox" :id "bt-opt-chime" :aria-label "Chime before speaking")
+                (:span :class "bt-slider")))
+            (:div :class "bt-voice-actions"
+              (:button :type "button" :id "bt-btn-test-voice" :class "bt-chip-btn" "Test")
+              (:button :type "button" :id "bt-btn-speak-sheet" :class "bt-primary-btn" "Speak")))))
+
       ;; Settings Bottom Sheet
       (:div :id "bt-sheet-settings" :class "bt-backdrop" :role "dialog" :aria-modal "true" :aria-label "Settings"
         (:div :class "bt-sheet"
@@ -1492,16 +1894,12 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
             (:button :type "button" :class "bt-sheet-close" :aria-label "Close settings" (str *bt-svg-close*)))
           (:div :class "bt-sheet-body"
             (:div :class "bt-srow-col"
-              (:div :class "bt-slabel" (str *bt-svg-speaker*) (:span "Voice settings"))
-              (:select :id "bt-voice-select" :class "bt-select" :aria-label "Speech voice"
-                (:option :value "" "Default on-device voice"))
-              (:div :id "bt-voice-note" :class "bt-sdesc"
-                    "Speech uses an on-device voice unless you pick an online one.")
-              (:div :class "bt-rate-row"
-                (:span "Speed")
-                (:input :type "range" :id "bt-rate-range" :min "0.6" :max "1.5" :step "0.1" :value "1.0" :aria-label "Speech speed")
-                (:span :id "bt-rate-val" "1.0×")
-                (:button :type "button" :id "bt-btn-test-voice" :class "bt-chip-btn" "Test")))
+              (:div :class "bt-slabel" (str *bt-svg-speaker*) (:span "Voice & Tone"))
+              (:button :type "button" :id "bt-settings-voice-btn" :class "bt-voice-summary-btn"
+                (:div
+                  (:div :style "font-weight:600;font-size:15px" "Customize voice, pitch & speed")
+                  (:div :id "bt-settings-voice-summary" :class "bt-voice-summary-sub" "System default · Natural (1.0×)"))
+                (:span :class "bt-voice-summary-cta" "Choose")))
             (:div :class "bt-srow"
               (:div
                 (:div :class "bt-slabel" (str *bt-svg-speaker*) (:span "Clear text after speech")))
