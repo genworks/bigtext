@@ -143,6 +143,8 @@
                 (search "id=\"bt-voice-note\"" body)
                 (search "sends the spoken text to its provider" body)
                 (not (search "stays on your device" body))))
+    (check "with no voice list, the note says the default voice may not be on-device"
+           (search "cannot tell whether that voice is on-device" js))
     (check "speech reliability guards (GC ref, generation, keepalive, voiceschanged, resume)"
            (and (search "activeUtterance" js)
                 (search "speakGen" js)

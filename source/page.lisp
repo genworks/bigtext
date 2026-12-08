@@ -903,6 +903,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
      ;; (Chrome's "Google ..." voices among them) send the text to their
      ;; provider.  So BigText prefers on-device voices unless the user picks
      ;; an online one, which the list groups and labels clearly.
+     ;; When the browser reports no voice list at all there is nothing to
+     ;; choose from: speak-text then leaves the voice unset, the browser's
+     ;; default voice speaks, and whether that one is on-device cannot be
+     ;; known here.  The note under the voice list and the README say so.
      (ps:var tone-presets
        (ps:create
         :natural  (ps:create :label "Natural"  :pitch 1.00 :rate 1.00)
@@ -966,7 +970,9 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 
      ;; The voice to speak with: the one picked by the user, else an on-device
      ;; one (the default, else one in the browser's language, else the first),
-     ;; else nil -- never an online voice the user did not pick.
+     ;; else nil -- never an online voice the user did not pick.  (With an
+     ;; EMPTY voice list this is nil too, and speak-text then speaks with
+     ;; the browser's default voice; see the note above.)
      (defun speech-voice ()
        (if (not (ps:@ window speech-synthesis))
            nil
@@ -1060,7 +1066,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
              (when note
                (setf (ps:@ note text-content)
                      (cond ((eql (ps:@ voices length) 0)
-                            "No voice list reported yet. Speak uses your device's default voice.")
+                            "No voice list reported yet. Speak uses your device's default voice; BigText cannot tell whether that voice is on-device.")
                            ((eql (ps:@ local length) 0)
                             "This browser has no on-device voice. Pick an online voice below to speak; it sends the spoken text to its provider.")
                            (t "Speech uses an on-device voice unless you pick an online one, which sends the spoken text to its provider."))))
