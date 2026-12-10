@@ -5,14 +5,14 @@ An ad-free giant text display web application built as a modular `cl-lite` Gendl
 ## Features
 
 - **Instant Full-Viewport Auto-Fit Canvas**: Direct-editable centered text that smoothly binary-searches the largest crisp font size above the bottom toolbar and above mobile virtual keyboards (`visualViewport` + `ResizeObserver`).
-- **Clean 6-Icon Bottom Toolbar (Zero Ads, Zero Paywalls)**:
-  - **Settings** (voice selector, speech speed, *Clear text after speech*, 180° flip, *Auto-open keyboard after Clear*, Share link, and pure client-side **QR Code** generator).
+- **Clean Bottom Toolbar (Zero Ads, Zero Paywalls)**:
+  - **Settings** (Voice & Tone launcher, *Clear text after speech*, 180° flip, *Auto-open keyboard after Clear*, Share link, and pure client-side **QR Code** generator).
   - **Themes** (all 23 themes unlocked and free across **Classics**, **Colorful**, **Retro**, **Seasons**, **Digital**, and **Authentics**, with zero external fonts or image fetches).
   - **Clear** (instant clear with a 4-second **Undo** toast and automatic Recent History capture).
-  - **Speak** (Web Speech API text-to-speech with voice selection and optional clear-after-speech; on-device voices by default, online voices listed separately and used only when picked).
+  - **Speak + Voice & Tone Picker** (reliable Web Speech API text-to-speech with utterance keepalive, generation guards, system-default fallback before `voiceschanged`, optional clear-after-speech, 6 tone presets — *Natural*, *Warm / Deep*, *Bright / Crisp*, *Calm / Slow*, *Announce / Clear*, *Lively / Expressive* — manual pitch/speed sliders, optional Web Audio attention chime, and grouped voice selection that prefers on-device voices in the browser's language while labeling online voices clearly).
   - **Saved Phrases & Recent History** (save frequent messages in one tap; recall saved or recent phrases strictly from on-device `localStorage`).
   - **Fullscreen Signboard Display Mode** (Screen Wake Lock where the browser grants it, with a pill that says *"Screen stays on"* only once the lock is held and says so when it is unavailable or refused, tap-to-hide controls, high-contrast invert boost, attention flash, 180° table-flip, and 3-way **Fit / `<<` Scroll Left / `^^` Scroll Up** mode switch with tap-again speed cycling).
-- **Private**: What you type and save is kept in the browser's `localStorage`; BigText sends none of it anywhere. Speech is the one exception you can choose: a voice whose `localService` is false (Chrome's "Google ..." voices, for one) sends the spoken text to its provider, so BigText speaks only with on-device voices unless you pick an online one, which the voice list labels. Zero ads, zero analytics, zero external asset requests.
+- **Private**: What you type and save is kept in the browser's `localStorage`; BigText sends none of it anywhere. Speech is the one exception you can choose: a voice whose `localService` is false (Chrome's "Google ..." voices, for one) sends the spoken text to its provider, so when the browser lists its voices BigText speaks only with an on-device one unless you pick an online one, which the voice list labels. A browser that reports no voice list at all leaves BigText nothing to choose from: Speak then uses the device's default voice, and BigText cannot tell whether that voice is on-device. Zero ads, zero analytics, zero external asset requests.
 - **No service worker**: a deployed page lives at an address minted per visit, which a worker cannot keep for offline use, so BigText registers none and needs a connection to open.
 
 ## Layout

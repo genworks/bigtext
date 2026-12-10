@@ -100,10 +100,11 @@
 
 (defun test-svg-and-page-markup ()
   (dolist (svg-name '("*BT-SVG-SETTINGS*" "*BT-SVG-PALETTE*" "*BT-SVG-TRASH*"
-                      "*BT-SVG-SPEAKER*" "*BT-SVG-SAVE*" "*BT-SVG-SIGNBOARD*"
-                      "*BT-SVG-BACK*" "*BT-SVG-CONTRAST*" "*BT-SVG-FLASH*"
-                      "*BT-SVG-FLIP*" "*BT-SVG-FIT*" "*BT-SVG-SCROLL-LEFT*"
-                      "*BT-SVG-SCROLL-UP*" "*BT-SVG-LINK*" "*BT-SVG-QR*"))
+                      "*BT-SVG-SPEAKER*" "*BT-SVG-VOICE-TUNE*" "*BT-SVG-SAVE*"
+                      "*BT-SVG-SIGNBOARD*" "*BT-SVG-BACK*" "*BT-SVG-CONTRAST*"
+                      "*BT-SVG-FLASH*" "*BT-SVG-FLIP*" "*BT-SVG-FIT*"
+                      "*BT-SVG-SCROLL-LEFT*" "*BT-SVG-SCROLL-UP*"
+                      "*BT-SVG-LINK*" "*BT-SVG-QR*"))
     (let ((s (val svg-name)))
       (check (format nil "SVG ~a well-formed" svg-name)
              (and (search "<svg " s) (search "</svg>" s)))))
@@ -116,6 +117,7 @@
                 (search "id=\"bt-display\"" body)
                 (search "id=\"bt-sheet-themes\"" body)
                 (search "id=\"bt-sheet-saved\"" body)
+                (search "id=\"bt-sheet-voice\"" body)
                 (search "id=\"bt-sheet-settings\"" body)
                 (search "id=\"bt-sheet-qr\"" body)))
     (check "display mode claims Screen stays on only from the wake lock's grant"
@@ -141,6 +143,30 @@
                 (search "id=\"bt-voice-note\"" body)
                 (search "sends the spoken text to its provider" body)
                 (not (search "stays on your device" body))))
+    (check "with no voice list, the note says the default voice may not be on-device"
+           (search "cannot tell whether that voice is on-device" js))
+    (check "speech reliability guards (GC ref, generation, keepalive, voiceschanged, resume)"
+           (and (search "activeUtterance" js)
+                (search "speakGen" js)
+                (search "speakKeepalive" js)
+                (search "voiceschanged" js)
+                (search "SpeechSynthesisUtterance" js)
+                (search ".resume()" js)))
+    (check "voice & tone UI presets, sliders, quick picker, and chime exist"
+           (and (search "id=\"bt-btn-voice\"" body)
+                (search "id=\"bt-voice-select\"" body)
+                (search "id=\"bt-tone-grid\"" body)
+                (search "id=\"bt-pitch-range\"" body)
+                (search "id=\"bt-rate-range\"" body)
+                (search "id=\"bt-opt-chime\"" body)
+                (search "id=\"bt-btn-use-online\"" body)
+                (search "id=\"bt-settings-voice-btn\"" body)
+                (search "data-tone=\"warm\"" body)
+                (search "data-tone=\"lively\"" body)
+                (search "AudioContext" js)
+                (search "bt-tone" js)
+                (search "bt-pitch" js)
+                (search "bt-rate" js)))
     (check "share link: deployment root on its own host, deployment path elsewhere"
            (and (search "hostLabel === d" js)
                 (search "'/prompt-lab/d/'" js)))
